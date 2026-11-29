@@ -1,0 +1,77 @@
+/* ---------- Ropa y calzado ---------- */
+var RP_FAM={feel:{n:'Feel Green',c:'azul marino',secs:['Omets','Atons','Laboratorio clichés','Higiénico','Dispensing'],k:/omet|aton|clich|higi|dispens/i},
+  just:{n:'Just Paper',c:'azul marino',secs:['Manteles','Sala blanca','Bolsas'],k:/mantel|sala blanca|bolsa/i},
+  pack:{n:'ThePack',c:'negro',secs:['Cartón','Onduladora'],k:/cart[oó]n|ondul/i},
+  alm:{n:'Almacén y logística',c:'alta visibilidad',secs:['Almacén','Entradas','Aprov. M.P.','Logística interna'],k:/almac|entrada|aprov|log[ií]st/i},
+  gen:{n:'Otras secciones y delegaciones',c:'',secs:[],k:null}};
+var RP_OP=['Pantalón largo','Pantalón corto','Camiseta manga larga','Camiseta manga corta','Camiseta m/c cuello de pico','Camiseta m/c ropa técnica','Sudadera','Polar ½ cremallera','Anorak'];
+var RP_RESP=['Pantalón largo','Pantalón corto','Polo manga larga','Polo manga corta','Sudadera','Polar ½ cremallera','Anorak'];
+var RP_ALM=['Pantalón largo','Pantalón corto','Polo m/c C3890 alta visibilidad amarillo/azul','Camiseta alta visibilidad amarillo/azul','Polo m/l Veli alta visibilidad amarillo/azul','Forro polar C4025 alta visibilidad amarillo/azul','Cazadora (anorak) C3730 alta visibilidad'];
+var RP_GEN=['Pantalón largo','Pantalón corto','Sudadera','Camiseta','Anorak','Polo manga larga','Polo manga corta','Mascarillas','Guantes','Protector auditivo'];
+var RP_SIZES=['XS','S','M','L','XL','XXL','XXXL','36','38','40','42','44','46','48','50','52','54'];
+function rpShoes(f){return f==='alm'?['Cofra Monti','Modelo Reflex','Holex Move One']:['Cofra Monti','Holex Move One','Holex Classic Two'];}
+function rpItems(f,r){return f==='alm'?RP_ALM:f==='gen'?RP_GEN:(r==='resp'?RP_RESP:RP_OP);}
+function rpGuessFam(sec){sec=String(sec||'');for(var k in RP_FAM){if(RP_FAM[k].k&&RP_FAM[k].k.test(sec))return k;}return 'gen';}
+function rpFamName(x){return (RP_FAM[x.fam]||RP_FAM.gen).n+(x.role==='resp'?' · responsable':'');}
+function rpAll(){return (S.ropa||[]).slice().sort(function(a,b){return String(b.req_at).localeCompare(String(a.req_at));});}
+function rpMine(){var u=me()||{};return rpAll().filter(function(x){return +x.eid===+u.id;});}
+function rpBoss(){var r=role();return r==='hr'||r==='sup'||r==='dir';}
+function rpVisible(){var r=role(),u=me()||{};return rpAll().filter(function(x){return r==='hr'||((r==='sup'||r==='dir')&&inScope(x.section,myScopes())&&+x.eid!==+u.id);});}
+function rpChip(x){return x.status==='Recibido'?'<span class="chip chip-ok">✅ Recibido</span>':x.status==='Entregado'?'<span class="chip chip-wait">📦 Entregado · falta el acuse</span>':x.status==='Rechazada'?'<span class="chip chip-no">No aceptada</span>':'<span class="chip chip-no">Pendiente</span>';}
+function rpLines(x){return (x.items||[]).map(function(i){return i.q+' × '+i.n+(i.t?' ('+i.t+')':'');}).concat(x.shoe?['Calzado de seguridad '+x.shoe.m+(x.shoe.t?' (talla '+x.shoe.t+')':'')]:[]);}
+function rpBadge(){if(rpBoss())return rpVisible().filter(function(x){return x.status==='Pendiente';}).length;return rpMine().filter(function(x){return x.status==='Entregado';}).length;}
+function rpForm(){var u=me()||{},d=S.ui.rpD||(S.ui.rpD={fam:rpGuessFam(u.center),role:((S.session||{}).sup||[]).length?'resp':'op',q:{},t:{}}),its=rpItems(d.fam,d.role),fam=RP_FAM[d.fam];
+  return '<form data-a="rpreq" class="epi-form"><p class="muted">Elige tu uniforme, marca cuántas prendas necesitas y la talla. Al enviar, firmas la solicitud con tu nº de operario y tu PIN.</p>'+
+  '<div class="grid two"><div><label>Uniforme</label><select data-rp="fam">'+Object.keys(RP_FAM).map(function(k){return '<option value="'+k+'"'+(k===d.fam?' selected':'')+'>'+RP_FAM[k].n+(RP_FAM[k].secs.length?' · '+RP_FAM[k].secs.join(', '):'')+'</option>';}).join('')+'</select></div>'+
+  (d.fam==='alm'||d.fam==='gen'?'<div></div>':'<div><label>Puesto</label><select data-rp="role"><option value="op"'+(d.role!=='resp'?' selected':'')+'>Operario/a de producción</option><option value="resp"'+(d.role==='resp'?' selected':'')+'>Responsable de sección</option></select></div>')+'</div>'+
+  (fam.c?'<p class="muted" style="font-size:13px">Color: '+esc(fam.c)+'</p>':'')+
+  '<datalist id="rp-sz">'+RP_SIZES.map(function(s){return '<option value="'+s+'">';}).join('')+'</datalist>'+
+  '<div class="rp-items"><div class="rp-it"><b style="font-size:12px;color:#5b6b80">Prenda</b><b style="font-size:12px;color:#5b6b80">Cantidad</b><b style="font-size:12px;color:#5b6b80">Talla</b></div>'+its.map(function(n,i){return '<div class="rp-it"><span>'+esc(n)+'</span><input type="number" min="0" max="10" data-rpq="'+i+'" value="'+esc(d.q[n]||'')+'" placeholder="0"><input data-rpt="'+i+'" list="rp-sz" maxlength="10" value="'+esc(d.t[n]||'')+'" placeholder="Talla"></div>';}).join('')+'</div>'+
+  '<label>Calzado de seguridad (opcional)</label><div class="rp-shoes">'+['(ninguno)'].concat(rpShoes(d.fam)).map(function(m){var v=m==='(ninguno)'?'':m;return '<label><input type="radio" name="shoe" value="'+esc(v)+'" style="width:auto"'+((d.shoe||'')===v?' checked':'')+'> '+esc(m)+'</label>';}).join('')+'</div>'+
+  '<div class="grid two"><div><label>Talla de calzado</label><input name="shoet" inputmode="numeric" maxlength="6" value="'+esc(d.shoet||'')+'" placeholder="Ej. 42"></div><div><label>Otros (opcional)</label><input name="note" maxlength="300" value="'+esc(d.note||'')+'"></div></div>'+
+  '<div class="epi-sign"><b>Firma de la solicitud</b>'+epiSignFields('rp-pin')+'</div><button class="primary">Enviar y firmar la solicitud</button></form>';}
+function rpRead(form){var d=S.ui.rpD||{},its=rpItems(d.fam,d.role);d.q={};d.t={};
+  its.forEach(function(n,i){var q=form.querySelector('[data-rpq="'+i+'"]'),t=form.querySelector('[data-rpt="'+i+'"]');if(q&&q.value)d.q[n]=q.value;if(t&&t.value)d.t[n]=t.value;});
+  var s=form.querySelector('input[name=shoe]:checked');d.shoe=s?s.value:'';var st=form.querySelector('[name=shoet]');d.shoet=st?st.value:'';var nt=form.querySelector('[name=note]');d.note=nt?nt.value:'';return d;}
+document.addEventListener('change',function(e){var t=e.target;if(!t||!t.getAttribute)return;var k=t.getAttribute('data-rp');if(!k)return;var f=t.closest('form');if(f)rpRead(f);S.ui.rpD[k]=t.value;if(k==='fam'){S.ui.rpD.q={};S.ui.rpD.t={};S.ui.rpD.shoe='';}stay();});
+A.rpreq=function(f,form){var d=rpRead(form),its=rpItems(d.fam,d.role),items=[];
+  for(var i=0;i<its.length;i++){var n=its[i],q=+d.q[n]||0;if(q<0||q>10){flash('Cantidad no válida en «'+n+'».','error');return stay();}if(q){if(!String(d.t[n]||'').trim()&&!/mascarilla|guante|protector/i.test(n)){flash('Pon la talla de «'+n+'».','error');return stay();}items.push({n:n+(RP_FAM[d.fam].c&&!/alta visibilidad|mascarilla|guante|protector/i.test(n)?' ('+RP_FAM[d.fam].c+')':''),q:q,t:String(d.t[n]||'').trim()});}}
+  if(d.shoe&&!String(d.shoet||'').trim()){flash('Pon la talla del calzado.','error');return stay();}
+  if(!items.length&&!d.shoe&&!String(d.note||'').trim()){flash('Marca al menos una prenda o el calzado.','error');return stay();}
+  prBusy(form,true,'Enviando…');
+  rpc('p_ropa_request',{p_fam:d.fam,p_role:d.role||'op',p_items:items,p_shoe:d.shoe?{m:d.shoe,t:String(d.shoet||'').trim()}:null,p_note:d.note||'',p_no:f.eno||'',p_pin:f.pin||''}).then(function(x){localPut('ropa',x);S.ui.rpD=null;S.ui.rpNew=false;flash('Solicitud enviada y firmada.','success');stay();},function(e){prBusy(form,false);prErr(e);});};
+function rpCardWorker(x){return '<div class="row wrap" id="rp-'+x.id+'"><div><b>'+esc(rpFamName(x))+' · '+epiFmt(x.req_at)+'</b><p class="no-tr">'+esc(rpLines(x).join(' · '))+'</p>'+(x.reason?'<p class="muted">Motivo: <span class="no-tr">'+esc(x.reason)+'</span></p>':'')+
+  (x.status==='Entregado'?'<form data-a="rprec" data-id="'+x.id+'"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="read" style="width:auto;margin-top:3px"> He recibido el material. Sé que tengo que usarlo correctamente y cuidarlo (art. 17 Ley 31/1995).</label>'+epiSignFields('rpr'+x.id)+'<button class="primary">Firmar el acuse de recibo</button></form>':'')+
+  (x.status==='Pendiente'?'<button class="ghost" data-act="rpcancel" data-id="'+x.id+'">Anular</button>':'')+'</div>'+rpChip(x)+'</div>';}
+function rpWorker(){var l=rpMine();
+  return '<h1>Ropa de trabajo y calzado</h1><p class="muted">Pide tu uniforme y tu calzado de seguridad. Cuando te lo entreguen, firma aquí que lo has recibido.</p>'+
+  '<section class="card"><details'+(S.ui.rpNew?' open':'')+'><summary data-act="rpnew"><b>➕ Pedir ropa o calzado</b></summary>'+rpForm()+'</details></section>'+
+  '<section class="card"><h2>Mis peticiones</h2>'+(l.map(rpCardWorker).join('')||'<p class="muted">Todavía no has pedido ropa ni calzado.</p>')+'</section>';}
+function rpBossView(){var all=rpVisible(),t=S.ui.rpTab||'pend';
+  var tabs=[['pend','Pendientes',function(x){return x.status==='Pendiente';}],['ack','Falta acuse',function(x){return x.status==='Entregado';}],['ok','Recibidos',function(x){return x.status==='Recibido';}],['all','Todas',function(){return true;}]];
+  var cur=tabs.filter(function(x){return x[0]===t;})[0]||tabs[0],list=all.filter(cur[2]);
+  return '<div class="card-title-row"><div><h1>Ropa de trabajo y calzado</h1><p class="muted">Peticiones de uniforme y calzado de seguridad. Al entregar, el trabajador firma el acuse de recibo en el portal.</p></div><button class="primary" data-act="rpxls">⬇ Excel</button></div>'+
+  '<section class="card"><div class="rp-tabs">'+tabs.map(function(x){return '<button class="'+(x[0]===cur[0]?'on':'ghost')+'" data-act="rptab" data-t="'+x[0]+'">'+x[1]+' <b>'+all.filter(x[2]).length+'</b></button>';}).join('')+'</div>'+
+  (list.map(function(x){return '<div class="row wrap"><div><b><span class="no-tr">'+esc(x.no||'')+' · '+esc(x.name||'')+'</span> <span>|</span> <span>'+esc(rpFamName(x))+'</span></b><p class="muted"><span class="no-tr">'+esc(x.section||'')+'</span> · '+epiFmt(x.req_at)+'</p><p class="no-tr">'+esc(rpLines(x).join(' · '))+'</p>'+(x.note?'<p class="muted">Otros: <span class="no-tr">'+esc(x.note)+'</span></p>':'')+
+    '<div class="bk-btns">'+(x.status==='Pendiente'?'<button class="primary" data-act="rpok" data-id="'+x.id+'">Entregado</button><button class="ghost" data-act="rpno" data-id="'+x.id+'">No aceptar</button>':'')+'<button class="ghost" data-act="rpprint" data-id="'+x.id+'">🖨️ Hoja</button></div></div>'+rpChip(x)+'</div>';}).join('')||'<p class="muted">No hay ninguna petición aquí.</p>')+'</section>';}
+function vRopa(){return rpBoss()?rpBossView():rpWorker();}
+VIEWS.ropa=[vRopa,['employee','committee','sup','dir','hr']];
+NAV_IC.ropa='<path d="M8 3l4 3 4-3 5 4-3 4-2-1v11H8V10l-2 1-3-4z"/>';
+C.rpnew=function(){S.ui.rpNew=!S.ui.rpNew;stay();};
+C.rptab=function(b){S.ui.rpTab=b.dataset.t;stay();};
+C.rpcancel=function(b){if(!confirm('¿Anular esta petición?'))return;rpc('p_ropa_cancel',{p_id:+b.dataset.id}).then(function(){S.ropa=(S.ropa||[]).filter(function(x){return +x.id!==+b.dataset.id;});if(known.ropa)known.ropa.delete('id:'+b.dataset.id);flash('Petición anulada.','success');stay();},prErr);};
+C.rpok=function(b){var x=byId(S.ropa||[],+b.dataset.id);if(!x||!confirm('¿Marcar como entregado el material de '+x.name+'?'))return;rpc('p_ropa_resolve',{p_id:x.id,p_ok:true,p_reason:''}).then(function(d){localPut('ropa',d);flash('Marcado como entregado. Falta que '+x.name+' firme el acuse.','success');stay();},prErr);};
+C.rpno=function(b){var x=byId(S.ropa||[],+b.dataset.id);if(!x)return;var r=prompt('¿Por qué no se acepta? (se le enviará al trabajador)');if(r===null)return;rpc('p_ropa_resolve',{p_id:x.id,p_ok:false,p_reason:r}).then(function(d){localPut('ropa',d);flash('Petición no aceptada.','success');stay();},prErr);};
+A.rprec=function(f,form){var id=+form.dataset.id;if(!form.querySelector('[name=read]').checked){flash('Marca la casilla para confirmar que has recibido el material.','error');return stay('rp-'+id);}
+  rpc('p_ropa_receipt',{p_id:id,p_no:f.eno||'',p_pin:f.pin||''}).then(function(d){localPut('ropa',d);flash('Acuse de recibo firmado.','success');stay();},function(e){flash('No se ha podido firmar: '+((e&&e.message)||e),'error');stay('rp-'+id);});};
+C.rpxls=function(){prXls('ropa-calzado',[['Ropa y calzado',rpVisible().map(function(x){return {'Nº de operario':x.no||'','Nombre':x.name||'','Sección':x.section||'','Uniforme':rpFamName(x),'Prendas':(x.items||[]).map(function(i){return i.q+' x '+i.n+(i.t?' ('+i.t+')':'');}).join('; '),'Calzado':x.shoe?x.shoe.m+' '+(x.shoe.t||''):'','Otros':x.note||'','Estado':x.status,'Solicitud firmada':String(x.req_at||'').replace('T',' '),'Entregado':String(x.deliv_at||'').replace('T',' '),'Entregado por':x.deliv_by||'','Acuse firmado':String(x.rec_at||'').replace('T',' '),'Huella acuse':x.rec_hash||''};})]]);};
+C.rpprint=function(b){var x=byId(S.ropa||[],+b.dataset.id);if(!x)return;var w=window.open('','_blank');if(!w){flash('Permite las ventanas emergentes para imprimir.','error');return stay();}
+  var sig=function(t,at,extra){return at?'<div class="sg"><b>'+t+'</b><br>Firmado electrónicamente por '+esc(x.name)+' · Nº de operario '+esc(x.no)+'<br>'+fDMY(String(at).slice(0,10))+' a las '+String(at).slice(11,16)+(extra?'<br><small>'+esc(extra)+'</small>':'')+'</div>':'<div class="sg"><b>'+t+'</b><br>Pendiente</div>';};
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Solicitud de ropa y calzado</title><style>body{font-family:Arial,sans-serif;margin:28px;color:#111;font-size:13px}h1{font-size:16px;text-align:center;border:1px solid #333;padding:8px}table{width:100%;border-collapse:collapse;margin:10px 0}td,th{border:1px solid #999;padding:6px;text-align:left}.sg{border:1px solid #999;padding:8px;margin:8px 0}.lg{font-size:12px;margin-top:14px}</style></head><body>'+
+    '<p><b>'+esc(coName())+'</b><br>Sección: '+esc(x.section||'')+'</p><h1>SOLICITUD DE CALZADO DE SEGURIDAD Y ROPA LABORAL<br>Uniforme «'+esc(rpFamName(x))+'»</h1>'+
+    '<p>Sr./Sra. <b>'+esc(x.name||'')+'</b> · Nº de operario <b>'+esc(x.no||'')+'</b></p><table><tr><th>Solicita</th><th>Cantidad</th><th>Talla</th></tr>'+(x.items||[]).map(function(i){return '<tr><td>'+esc(i.n)+'</td><td>'+i.q+'</td><td>'+esc(i.t||'')+'</td></tr>';}).join('')+
+    (x.shoe?'<tr><td>Calzado de seguridad · modelo '+esc(x.shoe.m)+'</td><td>1</td><td>'+esc(x.shoe.t||'')+'</td></tr>':'')+(x.note?'<tr><td colspan="3">Otros: '+esc(x.note)+'</td></tr>':'')+'</table>'+
+    sig('Firma de la solicitud',x.req_at,x.req_hash?'Código de verificación: '+String(x.req_hash).slice(0,16):'')+(x.deliv_at&&x.status!=='Rechazada'?'<div class="sg"><b>Entrega</b><br>Entregado por '+esc(x.deliv_by||'')+' · '+fDMY(String(x.deliv_at).slice(0,10))+' a las '+String(x.deliv_at).slice(11,16)+'</div>':'')+
+    '<p class="lg"><b>ACUSE DE RECIBO:</b> Con el fin de dar cumplimiento a lo que dispone el artículo 17 de la Ley 31/1995 de 8 de noviembre, de Prevención de Riesgos Laborales, se le hace entrega de los equipos de protección individual solicitados, y se le comunica expresamente la obligatoriedad de utilizarlos correctamente, así como también del mantenimiento que comporta, habiendo estado formado e informado de sus condiciones y uso.</p>'+
+    sig('El trabajador declara haber recibido el material aquí relacionado',x.rec_at,x.rec_hash?'Código de verificación: '+String(x.rec_hash).slice(0,16):'')+'<p>'+esc(coPlace())+', a '+fDMY(prToday())+'</p><script>window.print()<\/script></body></html>');w.document.close();};
+
