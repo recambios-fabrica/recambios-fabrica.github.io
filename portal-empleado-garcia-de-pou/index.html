@@ -1930,7 +1930,7 @@ render=(function(orig){return function(a){
   if(S&&S.session&&!langBusy){var u=me();if(u&&u.lang&&u.lang!==LANG&&LANG_READY.indexOf(u.lang)>=0){try{localStorage.setItem('portal_lang',u.lang);}catch(e){}loadLang(u.lang).then(function(){render(false);});}
     else if(u&&!u.lang&&LANG!=='es'){u.lang=LANG;}}
   orig(a);langDecorate();};})(render);
-var LANG_V='1796123542';
+var LANG_V='1796124034';
 (function(){var l=langSaved();if(l&&l!=='es')loadLang(l).then(function(){try{render(false);}catch(e){}});})();
 
 /* ===== 18) Organigrama de la empresa: lo ven todos; RR. HH. lo edita (cargos y nombres) ===== */
@@ -4982,7 +4982,7 @@ var _navGroupHtmlAc=navGroupHtml;navGroupHtml=function(html,mobile){if(html.inde
 var _prlNavAc=prlNav;prlNav=function(){var h=_prlNavAc();var m=h.match(/<a [^>]*data-go="incidentes"[^>]*>[\s\S]*?<\/a>/);return m?h.replace(m[0],m[0]+acLink()):acLink()+h;};
 
 /* ===== 60) Versión nueva publicada: la página se actualiza sola (sin tener que recargar a mano) ===== */
-var BUILD_ID='1796123542';
+var BUILD_ID='1796124034';
 (function(){var shown=false;
   function busy(){var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true;
     return [].some.call(document.querySelectorAll('main textarea, main input[type=text], main input:not([type])'),function(x){return x.value&&x.value!==x.defaultValue;});}
@@ -5016,6 +5016,57 @@ A.prlswap=function(f,form){var old=byId(S.employees,+form.dataset.id),e=byId(S.e
     function(err){flash('No se ha podido guardar: '+((err&&err.message)||err),'error');stay();});};
 /* también en la página de Prevención de RR. HH. (arriba del todo) */
 var _vPrlInicioP=vPrlInicio;vPrlInicio=function(){var h=_vPrlInicioP();if(prlReal()||role()!=='hr')return h;var k=h.indexOf('</p>');return k>=0?h.slice(0,k+4)+prlAccCard()+h.slice(k+4):prlAccCard()+h;};
+
+/* ===== 62) Directores y encargados: las secciones y sugerencias que venían «de serie» ahora se pueden editar ===== */
+SHARED.push('scopecfg');
+(function(){var st=document.createElement('style');st.textContent='.acc-cell .sel-search{flex:1 1 100%;width:100%!important;min-width:0}.sc-form label{display:block;margin:6px 0 3px}.sc-form input{width:100%!important;box-sizing:border-box;display:block}';document.head.appendChild(st);})();
+var SCOPE_SUG_DEF=JSON.parse(JSON.stringify(SCOPE_SUG));
+function scCfg(){var x=(S.scopecfg||[]).filter(function(c){return +c.id===1&&!c.deleted;})[0];
+  if(!x)return {id:1,secs:JSON.parse(JSON.stringify(SCOPE_SUG_DEF)),hide:[]};x.secs=x.secs||[];x.hide=x.hide||[];return x;}
+function scSave(c){c.updated=nowStr();c.by=(me()||{}).name||'';S.scopecfg=S.scopecfg||[];var i=S.scopecfg.map(function(x){return +x.id;}).indexOf(1);if(i<0)S.scopecfg.push(c);else S.scopecfg[i]=c;}
+function scUsed(sec){var k=secNorm(sec),n={staff:0,acc:0};S.employees.forEach(function(e){if(e._dir)return;if(secNorm(e.center)===k&&e.active!==0)n.staff++;if(inScope(sec,e.supSecs)||inScope(sec,e.dirSecs))n.acc++;});return n;}
+var _scopeSecsC=scopeSecs;scopeSecs=function(){var c=scCfg();SCOPE_SUG=c.secs;var hide=c.hide.map(secNorm);
+  return _scopeSecsC().filter(function(s){if(hide.indexOf(secNorm(s))<0)return true;var u=scUsed(s);return u.staff||u.acc;});};
+function scList(s){return (s||[]).join(', ');}
+function scSplit(v){return String(v||'').split(/[,;\n]+/).map(function(x){return x.trim();}).filter(Boolean);}
+var _vAccC=VIEWS.accesos[0];VIEWS.accesos[0]=function(){var h=_vAccC.apply(this,arguments);if(role()!=='hr'||h.indexOf('acc-table')<0)return h;
+  h=h.replace(/<div class="flash org-tip">[\s\S]*?<\/div>/,'<div class="flash org-tip">💡 Las sugerencias (💡) son nombres orientativos. Puedes cambiarlas, renombrar o quitar secciones con ✏️ y 🗑️ en cada fila.</div>');
+  var c=scCfg(),ed=S.ui.scEdit||'';
+  scopeSecs().forEach(function(s){var key='<tr><td><b>'+esc(s)+'</b>',i=h.indexOf(key);if(i<0)return;var j=h.indexOf('</tr>',i);if(j<0)return;
+    var btn=' <span style="white-space:nowrap"><button type="button" class="ghost" style="padding:2px 6px;font-size:12px" title="Editar sección y sugerencias" data-act="scedit" data-s="'+esc(s)+'">✏️</button><button type="button" class="ghost" style="padding:2px 6px;font-size:12px" title="Quitar sección" data-act="scdel" data-s="'+esc(s)+'">🗑️</button></span>';
+    var row=h.slice(i,j+5).replace(key,key+btn),extra='';
+    if(secNorm(ed)===secNorm(s)){var g=c.secs.filter(function(x){return secNorm(x.sec)===secNorm(s);})[0]||{sup:[],dir:[]};
+      extra='<tr><td colspan="3"><form class="sc-form" data-a="scsave" data-s="'+esc(s)+'" style="padding:10px;border:1px dashed #b8c4d6;border-radius:10px;background:#f8fafc"><div class="grid two"><div><label>Nombre de la sección</label><input name="name" maxlength="60" required value="'+esc(s)+'"></div><div></div>'+
+        '<div><label>Encargados sugeridos (separados por comas)</label><input name="sup" value="'+esc(scList(g.sup))+'" placeholder="Opcional"></div><div><label>Directores sugeridos (separados por comas)</label><input name="dir" value="'+esc(scList(g.dir))+'" placeholder="Opcional"></div></div>'+
+        '<p class="muted" style="font-size:12px">Si cambias el nombre, también se cambia en la ficha de las personas de esa sección y en los accesos de encargados y directores.</p>'+
+        '<div style="display:flex;gap:6px"><button class="primary">Guardar</button><button type="button" class="ghost" data-act="scedit" data-s="">Cancelar</button></div></form></td></tr>';}
+    h=h.slice(0,i)+row+extra+h.slice(j+5);});
+  return h;};
+C.scedit=function(b){S.ui.scEdit=b.dataset.s||'';stay();};
+C.scdel=function(b){var s=b.dataset.s,u=scUsed(s);
+  if(u.staff){flash('No se puede quitar «'+s+'»: '+u.staff+' persona'+(u.staff===1?' la tiene':'s la tienen')+' en su ficha. Cámbiales antes la sección en «Empleados» o renómbrala con ✏️.','error');return stay();}
+  if(!confirm('¿Quitar la sección «'+s+'» de la tabla?'+(u.acc?'\n\nTambién se quitará el acceso de encargado/director a '+u.acc+' persona'+(u.acc===1?'':'s')+'.':'')))return;
+  var c=scCfg();c.secs=c.secs.filter(function(x){return secNorm(x.sec)!==secNorm(s);});if(c.hide.map(secNorm).indexOf(secNorm(s))<0)c.hide.push(s);
+  S.ui.scopeExtra=(S.ui.scopeExtra||[]).filter(function(x){return secNorm(x)!==secNorm(s);});scSave(c);save();
+  var ps=S.employees.filter(function(e){return !e._dir&&(inScope(s,e.supSecs)||inScope(s,e.dirSecs));}).map(function(e){
+    var f=function(a){return (a||[]).filter(function(x){return secNorm(x)!==secNorm(s);});};return rpc('p_set_scopes',{p_target:e.id,p_sup:f(e.supSecs),p_dir:f(e.dirSecs)});});
+  Promise.all(ps).then(function(){return pushQ;}).then(function(){return ps.length?fullLoad():null;}).then(function(){flash('Sección «'+s+'» quitada.','success');stay();},function(x){flash('No se ha podido guardar: '+((x&&x.message)||x),'error');stay();});};
+A.scsave=function(f,form){var old=form.dataset.s,nw=String(f.name||'').trim();if(!nw)return;var c=scCfg(),ren=secNorm(nw)!==secNorm(old)||nw!==old;
+  if(ren&&secNorm(nw)!==secNorm(old)&&scopeSecs().some(function(x){return secNorm(x)===secNorm(nw);})){flash('Ya existe una sección «'+nw+'».','error');return stay();}
+  var u=scUsed(old);
+  if(ren&&(u.staff||u.acc)&&!confirm('Se cambiará «'+old+'» por «'+nw+'» en la ficha de '+u.staff+' persona'+(u.staff===1?'':'s')+' y en '+u.acc+' acceso'+(u.acc===1?'':'s')+' de encargado/director. ¿Seguir?'))return;
+  var g=c.secs.filter(function(x){return secNorm(x.sec)===secNorm(old);})[0];if(!g){g={sec:old};c.secs.push(g);}
+  g.sec=nw;g.sup=scSplit(f.sup);g.dir=scSplit(f.dir);if(ren){if(c.hide.map(secNorm).indexOf(secNorm(old))<0)c.hide.push(old);c.hide=c.hide.filter(function(x){return secNorm(x)!==secNorm(nw);});}
+  S.ui.scopeExtra=(S.ui.scopeExtra||[]).map(function(x){return secNorm(x)===secNorm(old)?nw:x;});scSave(c);S.ui.scEdit='';
+  if(!ren){flash('Guardado.','success');return stay();}
+  S.employees.forEach(function(e){if(!e._dir&&secNorm(e.center)===secNorm(old))e.center=nw;});
+  var ps=S.employees.filter(function(e){return !e._dir&&(inScope(old,e.supSecs)||inScope(old,e.dirSecs));}).map(function(e){
+    var f2=function(a){return (a||[]).map(function(x){return secNorm(x)===secNorm(old)?nw:x;});};return rpc('p_set_scopes',{p_target:e.id,p_sup:f2(e.supSecs),p_dir:f2(e.dirSecs)});});
+  stay();Promise.all(ps).then(function(){return pushQ;}).then(function(){return ps.length?fullLoad():null;}).then(function(){flash('Sección renombrada a «'+nw+'».','success');stay();},function(x){flash('No se ha podido guardar del todo: '+((x&&x.message)||x),'error');stay();});};
+/* «＋ Añadir sección» ahora queda guardada (antes solo duraba mientras estaba abierta la página) */
+A.accsec=function(f){var s=String(f.sec||'').trim();if(!s)return stay();var c=scCfg();
+  if(scopeSecs().some(function(x){return secNorm(x)===secNorm(s);})){flash('La sección «'+s+'» ya está en la tabla.','error');return stay();}
+  c.secs.push({sec:s,sup:[],dir:[]});c.hide=c.hide.filter(function(x){return secNorm(x)!==secNorm(s);});scSave(c);flash('Sección «'+s+'» añadida. Asígnale encargado o director.','success');stay();};
 
 boot();
 })();
