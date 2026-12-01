@@ -1930,7 +1930,7 @@ render=(function(orig){return function(a){
   if(S&&S.session&&!langBusy){var u=me();if(u&&u.lang&&u.lang!==LANG&&LANG_READY.indexOf(u.lang)>=0){try{localStorage.setItem('portal_lang',u.lang);}catch(e){}loadLang(u.lang).then(function(){render(false);});}
     else if(u&&!u.lang&&LANG!=='es'){u.lang=LANG;}}
   orig(a);langDecorate();};})(render);
-var LANG_V='1796118710';
+var LANG_V='1796119330';
 (function(){var l=langSaved();if(l&&l!=='es')loadLang(l).then(function(){try{render(false);}catch(e){}});})();
 
 /* ===== 18) Organigrama de la empresa: lo ven todos; RR. HH. lo edita (cargos y nombres) ===== */
@@ -4868,6 +4868,118 @@ var _vCalVc2=VIEWS.calendario[0];VIEWS.calendario[0]=function(){var h=_vCalVc2.a
   var pend=(S.leaves||[]).filter(function(l){return l.kind==='Vacaciones'&&lvStatus(l.status)==='Pendiente';});vcLoadForLeaves(pend);
   pend.forEach(function(l){var w=vcWarn(l);if(w)h=h.replace(new RegExp('(<button class="primary" data-act="leave" data-id="'+l.id+'")'),w.replace('<p ','<p data-w="1" ')+'$1');});
   var k=h.indexOf('<section class="card"><h2>🏖️ Vacaciones de la plantilla');return k<0?h+vcCard():h.slice(0,k)+vcCard()+h.slice(k);};
+
+/* ===== 59) Protocolo de acoso laboral =====
+   Cualquier trabajador comunica un caso de forma confidencial. Solo lo ven RR. HH. y Prevención (PRL),
+   que reciben un aviso MUY IMPORTANTE al momento (móvil + aviso rojo en el portal). */
+SHARED.push('harass','harassnotes');
+(function(){var st=document.createElement('style');st.textContent=
+ '.ac-info{background:#f4f0ff;border:1px solid #d9ccff;border-radius:12px;padding:12px 14px;margin:8px 0;font-size:14px;color:#2d1f5c}.ac-info ul{margin:6px 0 0 18px;padding:0}.ac-info li{margin:3px 0}'+
+ '.ac-lock{display:flex;gap:10px;align-items:flex-start;background:#ecfdf3;border:1px solid #abefc6;color:#054f31;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}'+
+ '.ac-urgent{display:flex;gap:12px;align-items:center;background:#7a1d14;color:#fff;border-radius:14px;padding:14px 16px;margin:0 0 14px;text-decoration:none;box-shadow:0 0 0 3px #f0443855;animation:acPulse 1.6s ease-in-out infinite}'+
+ '.ac-urgent b{display:block;font-size:16px}.ac-urgent small{color:#ffe4e1}.ac-urgent span{font-size:26px}.ac-urgent em{margin-left:auto;font-style:normal;font-weight:700;white-space:nowrap}'+
+ '@keyframes acPulse{0%,100%{box-shadow:0 0 0 3px #f0443855}50%{box-shadow:0 0 0 8px #f0443822}}'+
+ '.ac-f dt{font-size:12px;color:#5b6b80;font-weight:600;margin-top:8px}.ac-f dd{margin:2px 0 0;white-space:pre-wrap}'+
+ '.ac-note{border-left:3px solid #9e77ed;padding:4px 10px;margin:6px 0;background:#faf8ff;border-radius:0 8px 8px 0}.ac-note small{color:#5b6b80}';
+ document.head.appendChild(st);})();
+var AC_KINDS=['Acoso moral (mobbing)','Acoso sexual','Acoso por razón de sexo','Acoso discriminatorio (origen, religión, orientación, discapacidad…)','No estoy seguro/a'];
+var AC_REL=['Compañero/a','Superior (encargado, director…)','Persona a mi cargo','Persona externa (cliente, proveedor, contrata)','Prefiero no decirlo'];
+var AC_ST=['Recibida','En investigación','Cerrada'];
+function acMgr(){var r=(typeof _rolePrl==='function'?_rolePrl():role());return r==='hr'||r==='prl';}
+function acAll(){return (S.harass||[]).filter(function(x){return !x.deleted;}).sort(function(a,b){return String(b.reported_at||b.id).localeCompare(String(a.reported_at||a.id));});}
+function acMine(){var u=me()||{};return acAll().filter(function(x){return +x.eid===+u.id;});}
+function acNew(){return acMgr()?acAll().filter(function(x){return (x.status||'Recibida')==='Recibida';}).length:0;}
+function acChip(x){var s=x.status||'Recibida';return '<span class="chip '+(s==='Cerrada'?'chip-ok':s==='En investigación'?'chip-wait':'chip-no')+'">'+esc(s)+'</span>';}
+function acNotes(id){return (S.harassnotes||[]).filter(function(n){return +n.hid===+id&&!n.deleted;}).sort(function(a,b){return String(a.at).localeCompare(String(b.at));});}
+
+function acInfo(){return '<div class="ac-info"><b>¿Qué es acoso laboral?</b><ul>'+
+  '<li><b>Acoso moral (mobbing):</b> humillaciones, insultos, aislarte, quitarte el trabajo o darte tareas absurdas de forma repetida.</li>'+
+  '<li><b>Acoso sexual:</b> comentarios, gestos, mensajes o contactos de tipo sexual que no quieres.</li>'+
+  '<li><b>Acoso por razón de sexo:</b> trato peor por ser mujer u hombre, por embarazo o por cuidar de tu familia.</li>'+
+  '<li><b>Acoso discriminatorio:</b> por tu origen, religión, orientación sexual, edad o discapacidad.</li></ul></div>'+
+  '<div class="ac-lock"><span>🔒</span><div><b>Es confidencial.</b> Solo lo ven RR. HH. y el técnico de Prevención. Tu encargado, tu director y tus compañeros no lo ven. '+
+  'Nadie puede tomar represalias por comunicar un caso de buena fe.</div></div>'+
+  '<p class="muted">Si estás en peligro ahora mismo, llama al <b>112</b>. Si eres víctima de violencia machista, el <b>016</b> atiende 24 horas y no deja rastro en la factura.</p>';}
+
+function acWorker(){var mine=acMine(),open=S.ui.acNew||!mine.length;
+  return prBack()+'<h1>Protocolo de acoso laboral</h1><p class="muted">Si sufres o ves una situación de acoso en el trabajo, cuéntalo aquí. Se avisa al momento a RR. HH. y a Prevención.</p>'+
+  '<section class="card">'+acInfo()+'</section>'+
+  '<section class="card"><details'+(open?' open':'')+'><summary data-act="acnew"><b>✉️ Comunicar un caso de acoso</b></summary>'+
+  '<form data-a="acreport"><label>¿Qué tipo de situación es?</label><select name="kind" required><option value="">Elige una opción</option>'+AC_KINDS.map(function(k){return '<option>'+esc(k)+'</option>';}).join('')+'</select>'+
+  '<label>¿Quién lo hace? (nombre o puesto)</label><input name="who" maxlength="300" placeholder="Si no lo sabes o prefieres no decirlo, déjalo en blanco">'+
+  '<div class="grid two"><div><label>Esa persona es…</label><select name="rel">'+AC_REL.map(function(k){return '<option>'+esc(k)+'</option>';}).join('')+'</select></div>'+
+  '<div><label>¿Desde cuándo pasa?</label><input name="since" maxlength="120" placeholder="Ej.: desde marzo, hace 2 semanas…"></div></div>'+
+  '<label>Cuéntanos qué ha pasado</label><textarea name="desc" rows="6" required maxlength="4000" placeholder="Qué pasa, dónde, cuándo y cada cuánto. Si tienes mensajes o fotos, adjúntalos abajo."></textarea>'+
+  '<label>Testigos (opcional)</label><input name="wit" maxlength="500" placeholder="Personas que lo han visto u oído">'+
+  '<label>Fotos, capturas o documentos (opcional, máx. 5)</label><input type="file" name="acfiles" accept="image/*,application/pdf" multiple>'+
+  '<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="meet" style="width:auto"> Quiero que me llamen para hablarlo en persona</label>'+
+  '<label>Teléfono de contacto (opcional)</label><input name="phone" maxlength="30" inputmode="tel" placeholder="Solo si prefieres que te llamen a un número concreto">'+
+  '<label style="display:flex;gap:8px;align-items:flex-start;font-weight:500"><input type="checkbox" name="ok" required style="width:auto;margin-top:3px"> Lo comunico de buena fe y lo que cuento es cierto según lo que sé.</label>'+
+  '<button class="primary" style="background:#6941c6;border-color:#6941c6">🔒 Enviar de forma confidencial</button></form></details></section>'+
+  (mine.length?'<section class="card"><h2>Mis comunicaciones</h2>'+mine.map(function(x){return '<div class="row wrap"><div><b class="no-tr">'+esc(x.kind||'Comunicación')+'</b><p>Enviada el '+prD(x.reported_at)+'</p>'+
+    (x.answer?'<p><b>Respuesta:</b> <span class="no-tr">'+esc(x.answer)+'</span></p>':'')+'</div>'+acChip(x)+'</div>';}).join('')+'</section>':'');}
+
+function acCase(x){var op=+S.ui.acOpen===+x.id,ns=acNotes(x.id);
+  var dl=function(t,v){return v?'<dt>'+t+'</dt><dd class="no-tr">'+esc(v)+'</dd>':'';};
+  return '<details class="pr-card" id="ac-'+x.id+'"'+(op?' open':'')+'><summary data-act="acopen" data-id="'+x.id+'">'+((x.status||'Recibida')==='Recibida'?'🚨 ':'')+'<b class="no-tr">'+esc(x.kind||'Comunicación')+'</b><small>'+prD(x.reported_at)+'</small>'+acChip(x)+'</summary><div>'+
+    '<dl class="ac-f">'+dl('Comunica',(x.no||'')+' · '+(x.name||'')+' · '+(x.section||''))+dl('Persona señalada',x.who)+dl('Relación',x.rel)+dl('Desde cuándo',x.since)+dl('Qué ha pasado',x.desc)+dl('Testigos',x.wit)+
+    (x.meet?'<dt>Entrevista</dt><dd>📞 Quiere que le llamen para hablarlo en persona'+(x.phone?' · <span class="no-tr">'+esc(x.phone)+'</span>':'')+'</dd>':dl('Teléfono',x.phone))+'</dl>'+
+    ((x.files||[]).length?'<p><b>Adjuntos</b></p>'+tFiles({files:x.files}):'')+
+    '<h3>Seguimiento interno <small class="muted">(no lo ve el trabajador)</small></h3>'+(ns.map(function(n){return '<div class="ac-note"><small>'+prD(n.at)+' · <span class="no-tr">'+esc(n.by||'')+'</span></small><div class="no-tr" style="white-space:pre-wrap">'+esc(n.t)+'</div></div>';}).join('')||'<p class="muted">Sin notas todavía.</p>')+
+    '<form data-a="acnote" data-id="'+x.id+'"><textarea name="t" rows="2" placeholder="Entrevistas, medidas cautelares, pasos de la investigación…" required></textarea><button>Añadir nota</button></form>'+
+    '<form data-a="acstatus" data-id="'+x.id+'"><div class="grid two"><div><label>Estado</label><select name="status">'+AC_ST.map(function(s){return '<option'+((x.status||'Recibida')===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div></div>'+
+    '<label>Respuesta para el trabajador (la verá en su portal)</label><textarea name="answer" rows="2" placeholder="Ej.: Hemos recibido tu comunicación y te llamaremos esta semana.">'+esc(x.answer||'')+'</textarea><button class="primary">Guardar</button></form>'+
+    '</div></details>';}
+
+function acManager(){var all=acAll(),f=S.ui.acF||'abiertas',n=acNew();
+  var list=all.filter(function(x){return f==='todas'||(f==='abiertas'?x.status!=='Cerrada':x.status==='Cerrada');});
+  var tab=function(k,t){return '<button type="button" class="'+(f===k?'primary':'ghost')+'" data-act="acf" data-f="'+k+'">'+t+'</button>';};
+  return prBack()+'<h1>Protocolo de acoso laboral</h1><p class="muted">Comunicaciones confidenciales de la plantilla. Solo las ven RR. HH. y Prevención.</p>'+
+    (n?'<div class="pr-warn"><b>🚨 '+n+' comunicaci'+(n===1?'ón nueva':'ones nuevas')+' sin atender.</b> El protocolo pide actuar con rapidez: contacta con la persona y pasa el caso a «En investigación».</div>':'')+
+    '<section class="card"><div style="display:flex;gap:6px;flex-wrap:wrap">'+tab('abiertas','Abiertas')+tab('cerradas','Cerradas')+tab('todas','Todas')+'</div>'+
+    (list.map(acCase).join('')||'<p class="muted" style="margin-top:10px">No hay comunicaciones.</p>')+'</section>'+
+    '<section class="card"><details><summary><b>📘 Qué ve el trabajador</b></summary>'+acInfo()+'</details></section>';}
+
+function vAcoso(){return acMgr()?acManager():acWorker();}
+VIEWS.acoso=[vAcoso,['employee','committee','sup','dir','hr','prl']];
+NAV_IC.acoso='<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M12 8v5M12 16h.01"/>';
+
+C.acnew=function(){S.ui.acNew=!S.ui.acNew;stay();};
+C.acopen=function(b){var id=+b.dataset.id;S.ui.acOpen=+S.ui.acOpen===id?0:id;var x=byId(S.harass||[],id);
+  if(x&&S.ui.acOpen&&!x.seenAt){x.seenAt=nowStr();x.seenBy=(me()||{}).name||'';}stay('ac-'+id);};
+C.acf=function(b){S.ui.acF=b.dataset.f;stay();};
+A.acreport=function(f,form){var u=me()||{},fs=prFiles(form,'acfiles');
+  if(!String(f.desc||'').trim()){flash('Cuéntanos qué ha pasado.','error');return stay();}
+  if(fs.length>5){flash('Como máximo 5 archivos.','error');return stay();}
+  if(!confirm('Se enviará de forma confidencial a RR. HH. y a Prevención, que recibirán un aviso al momento. ¿Enviar?'))return;
+  prBusy(form,true,'Enviando…');
+  (fs.length?tUpload('prl/'+u.id,fs):Promise.resolve([])).then(function(att){
+    return rpc('p_harass_report',{p_kind:f.kind||'',p_who:f.who||'',p_rel:f.rel||'',p_since:f.since||'',p_desc:f.desc,p_wit:f.wit||'',p_meet:f.meet==='on'?'1':'0',p_phone:f.phone||'',p_files:att});
+  }).then(function(d){localPut('harass',d);S.ui.acNew=false;flash('Comunicación enviada de forma confidencial. RR. HH. y Prevención ya han recibido el aviso y se pondrán en contacto contigo.','success');stay();},
+    function(e){prBusy(form,false);prErr(e);});};
+A.acnote=function(f,form){var id=+form.dataset.id,t=String(f.t||'').trim();if(!t)return;S.harassnotes=S.harassnotes||[];
+  S.harassnotes.push({id:nextId(),hid:id,t:t,by:(me()||{}).name||'',at:nowStr()});var x=byId(S.harass||[],id);if(x&&(x.status||'Recibida')==='Recibida')x.status='En investigación';
+  S.ui.acOpen=id;flash('Nota añadida.','success');stay('ac-'+id);};
+A.acstatus=function(f,form){var id=+form.dataset.id,x=byId(S.harass||[],id);if(!x)return;
+  if(f.status==='Cerrada'&&x.status!=='Cerrada'&&!confirm('¿Cerrar el caso?'))return;
+  x.status=AC_ST.indexOf(f.status)>=0?f.status:x.status;x.answer=String(f.answer||'').trim();x.updBy=(me()||{}).name||'';x.updAt=nowStr();if(x.status==='Cerrada')x.closedAt=x.closedAt||nowStr();else x.closedAt='';
+  S.ui.acOpen=id;flash('Guardado.','success');stay('ac-'+id);};
+
+/* accesos: tarjeta en Prevención (trabajador y gestión) */
+var _prWorkerHubAc=prWorkerHub;prWorkerHub=function(){var h=_prWorkerHubAc(),k=h.indexOf('<div class="pr-tiles">');if(k<0)return h;k+='<div class="pr-tiles">'.length;
+  return h.slice(0,k)+'<a href="#" data-go="acoso"><span>🛡️</span><b>Protocolo de acoso laboral</b><small>Comunica de forma confidencial una situación de acoso</small></a>'+h.slice(k);};
+var _vPrlInicioAc=vPrlInicio;vPrlInicio=function(){var h=_vPrlInicioAc(),n=acNew(),k=h.indexOf('<div class="pr-tiles">');if(k<0)return h;k+='<div class="pr-tiles">'.length;
+  return h.slice(0,k)+'<a href="#" data-go="acoso"'+(n?' style="border-color:#f04438;background:#fff5f4"':'')+'><span>🛡️</span><b>Protocolo de acoso'+(n?' <span class="badge-red">'+n+'</span>':'')+'</b><small>Comunicaciones confidenciales</small></a>'+h.slice(k);};
+
+/* aviso MUY IMPORTANTE arriba del Inicio de RR. HH. y Prevención */
+function acBanner(){var n=acNew();if(!n)return '';return '<a class="ac-urgent" href="#" data-go="acoso"><span>🚨</span><div><b>MUY IMPORTANTE: '+n+' comunicaci'+(n===1?'ón':'ones')+' por acoso laboral sin atender</b><small>Protocolo de acoso activado. Revísalo cuanto antes.</small></div><em>Abrir →</em></a>';}
+var _vInicioAc=VIEWS.inicio[0];VIEWS.inicio[0]=function(){var h=_vInicioAc(),b=acBanner();if(!b)return h;var k=h.indexOf('<div class="welcome-panel');if(k<0)k=h.indexOf('<h1');return k>=0?h.slice(0,k)+b+h.slice(k):b+h;};
+
+/* menú: RR. HH. (bloque Prevención) y técnico PRL */
+NAV_GROUPS.forEach(function(G){if(G[0]==='prl'&&G[3].indexOf('acoso')<0)G[3].push('acoso');});
+function acLink(){var n=acNew();return '<a href="#" data-go="acoso"'+(n?' class="nav-alert"':'')+'>'+navIc('acoso')+'Protocolo de acoso'+(n?' <span class="badge-red">'+n+'</span>':'')+'</a>';}
+var _navGroupHtmlAc=navGroupHtml;navGroupHtml=function(html,mobile){if(html.indexOf('data-go="acoso"')<0){var m=html.match(/<a [^>]*data-go="prevencion"[^>]*>[\s\S]*?<\/a>/);if(m)html=html.replace(m[0],m[0]+acLink());}return _navGroupHtmlAc(html,mobile);};
+var _prlNavAc=prlNav;prlNav=function(){var h=_prlNavAc();var m=h.match(/<a [^>]*data-go="incidentes"[^>]*>[\s\S]*?<\/a>/);return m?h.replace(m[0],m[0]+acLink()):acLink()+h;};
 
 boot();
 })();

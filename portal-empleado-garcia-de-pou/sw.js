@@ -5,7 +5,8 @@ self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Portal del empleado', {
-    body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || undefined, data: { url: d.url || './' }
+    body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || undefined, data: { url: d.url || './' },
+    requireInteraction: !!d.important, renotify: !!d.important, vibrate: d.important ? [300, 120, 300, 120, 600] : undefined
   }));
 });
 self.addEventListener('notificationclick', function (e) {
