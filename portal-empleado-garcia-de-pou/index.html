@@ -1930,7 +1930,7 @@ render=(function(orig){return function(a){
   if(S&&S.session&&!langBusy){var u=me();if(u&&u.lang&&u.lang!==LANG&&LANG_READY.indexOf(u.lang)>=0){try{localStorage.setItem('portal_lang',u.lang);}catch(e){}loadLang(u.lang).then(function(){render(false);});}
     else if(u&&!u.lang&&LANG!=='es'){u.lang=LANG;}}
   orig(a);langDecorate();};})(render);
-var LANG_V='1796124034';
+var LANG_V='1796126052';
 (function(){var l=langSaved();if(l&&l!=='es')loadLang(l).then(function(){try{render(false);}catch(e){}});})();
 
 /* ===== 18) Organigrama de la empresa: lo ven todos; RR. HH. lo edita (cargos y nombres) ===== */
@@ -4982,7 +4982,7 @@ var _navGroupHtmlAc=navGroupHtml;navGroupHtml=function(html,mobile){if(html.inde
 var _prlNavAc=prlNav;prlNav=function(){var h=_prlNavAc();var m=h.match(/<a [^>]*data-go="incidentes"[^>]*>[\s\S]*?<\/a>/);return m?h.replace(m[0],m[0]+acLink()):acLink()+h;};
 
 /* ===== 60) Versión nueva publicada: la página se actualiza sola (sin tener que recargar a mano) ===== */
-var BUILD_ID='1796124034';
+var BUILD_ID='1796126052';
 (function(){var shown=false;
   function busy(){var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true;
     return [].some.call(document.querySelectorAll('main textarea, main input[type=text], main input:not([type])'),function(x){return x.value&&x.value!==x.defaultValue;});}
@@ -5067,6 +5067,19 @@ A.scsave=function(f,form){var old=form.dataset.s,nw=String(f.name||'').trim();if
 A.accsec=function(f){var s=String(f.sec||'').trim();if(!s)return stay();var c=scCfg();
   if(scopeSecs().some(function(x){return secNorm(x)===secNorm(s);})){flash('La sección «'+s+'» ya está en la tabla.','error');return stay();}
   c.secs.push({sec:s,sup:[],dir:[]});c.hide=c.hide.filter(function(x){return secNorm(x)!==secNorm(s);});scSave(c);flash('Sección «'+s+'» añadida. Asígnale encargado o director.','success');stay();};
+
+/* ===== 63) Entrar con el nº de operario O con el nombre ===== */
+function lgNameMode(){var i=document.getElementById('lno');if(!i||i.dataset.nm)return;i.dataset.nm='1';i.removeAttribute('inputmode');i.setAttribute('autocapitalize','words');i.setAttribute('autocorrect','off');i.setAttribute('spellcheck','false');
+  i.placeholder='Ej. 04821 o Marta Ruiz';var l=document.querySelector('label[for=lno]');if(l)l.textContent='Nº de operario o nombre y apellido';
+  [].forEach.call(document.querySelectorAll('p'),function(x){if(/Accede con tu número de empleado y tu PIN/.test(x.textContent))x.innerHTML='Accede con tu <b>nº de operario</b> o tu <b>nombre y apellido</b>, y tu PIN.';});}
+var _renderLg=render;render=function(){var r=_renderLg.apply(this,arguments);try{lgNameMode();}catch(e){}return r;};
+var _loginLg=A.login;A.login=function(f,form){var v=String(f.employee_no||'').trim();
+  if(!/[A-Za-zÀ-ÿ]/.test(v))return _loginLg(f,form);
+  var pin=String(f.pin||'').trim(),btn=form&&form.querySelector('button');if(btn){btn.disabled=true;btn.textContent='Entrando…';}
+  rpc('p_login_resolve',{p_name:v,p_pin:pin}).then(function(no){
+    if(!no){if(btn){btn.disabled=false;btn.textContent='Entrar';}flash('Nombre o PIN incorrectos. Escribe tu nombre y primer apellido como sale en tu ficha, o entra con tu nº de operario.','error');return render();}
+    var g={};Object.keys(f).forEach(function(k){g[k]=f[k];});g.employee_no=no;return _loginLg(g,form);
+  },function(e){if(btn){btn.disabled=false;btn.textContent='Entrar';}flash((e&&e.message)||'No se puede conectar con el servidor. Inténtalo de nuevo.','error');render();});};
 
 boot();
 })();
