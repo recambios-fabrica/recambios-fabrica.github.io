@@ -1930,7 +1930,7 @@ render=(function(orig){return function(a){
   if(S&&S.session&&!langBusy){var u=me();if(u&&u.lang&&u.lang!==LANG&&LANG_READY.indexOf(u.lang)>=0){try{localStorage.setItem('portal_lang',u.lang);}catch(e){}loadLang(u.lang).then(function(){render(false);});}
     else if(u&&!u.lang&&LANG!=='es'){u.lang=LANG;}}
   orig(a);langDecorate();};})(render);
-var LANG_V='1796116549';
+var LANG_V='1796117822';
 (function(){var l=langSaved();if(l&&l!=='es')loadLang(l).then(function(){try{render(false);}catch(e){}});})();
 
 /* ===== 18) Organigrama de la empresa: lo ven todos; RR. HH. lo edita (cargos y nombres) ===== */
@@ -4295,6 +4295,14 @@ var _vMisAdm=VIEWS.misdatos[0];VIEWS.misdatos[0]=function(){var h=_vMisAdm.apply
     if(/Cambiar PIN|Protección de datos|Avisos/.test(t)&&!keep.some(function(k){return k.contains(sc);}))keep.push(sc);});
   var u=me()||{};return '<h1>Mis datos</h1><section class="card"><h2 class="no-tr">'+esc(u.name||'')+'</h2><p><span>Nº de usuario</span> <b class="no-tr">'+esc(u.no||'')+'</b></p><p class="muted">Acceso de administración de la web.</p></section>'+keep.map(function(k){return k.outerHTML;}).join('');};
 admWrap(A);admWrap(C);
+/* la lista del administrador se refresca sola (altas nuevas de RR. HH. aparecen sin recargar) */
+var ADM_REFRESHING=false;
+function admRefresh(){if(ADM_REFRESHING||!S.session||!S.session.adm||!admReal()||document.hidden)return Promise.resolve();ADM_REFRESHING=true;
+  var before=JSON.stringify(ADMP);return admLoadPeople().then(function(){ADM_REFRESHING=false;if(JSON.stringify(ADMP)!==before){rowsToState(['employees']);remoteRender();}},function(){ADM_REFRESHING=false;});}
+setInterval(admRefresh,15000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)admRefresh();});
+var _rtKickAdm=typeof rtKick==='function'?rtKick:null;if(_rtKickAdm){rtKick=function(){_rtKickAdm();setTimeout(admRefresh,600);};}
+['admrole','admon'].forEach(function(k){var f=A[k];A[k]=function(fd,form){if(admReal()&&!admFind(fd.no)){var args=arguments,self=this;admRefresh().then(function(){f.apply(self,args);});return;}return f.apply(this,arguments);};});
 
 /* ===== 47) Menú de RR. HH. agrupado en bloques plegables ===== */
 var NAV_GROUPS=[
