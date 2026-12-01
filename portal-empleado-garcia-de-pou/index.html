@@ -1930,7 +1930,7 @@ render=(function(orig){return function(a){
   if(S&&S.session&&!langBusy){var u=me();if(u&&u.lang&&u.lang!==LANG&&LANG_READY.indexOf(u.lang)>=0){try{localStorage.setItem('portal_lang',u.lang);}catch(e){}loadLang(u.lang).then(function(){render(false);});}
     else if(u&&!u.lang&&LANG!=='es'){u.lang=LANG;}}
   orig(a);langDecorate();};})(render);
-var LANG_V='1796115121';
+var LANG_V='1796115310';
 (function(){var l=langSaved();if(l&&l!=='es')loadLang(l).then(function(){try{render(false);}catch(e){}});})();
 
 /* ===== 18) Organigrama de la empresa: lo ven todos; RR. HH. lo edita (cargos y nombres) ===== */
@@ -4741,6 +4741,29 @@ var _empBarDel=empSearchBar;empSearchBar=function(rows){var h=_empBarDel(rows);i
   return h+(n?'<p style="margin:-4px 0 10px;text-align:right"><button class="danger" data-act="empdelall">🗑️ <span>Eliminar</span> '+n+' '+(S.ui.empQ||S.ui.empSec||S.ui.empSt?'<span>mostradas</span>':'<span>cuentas (todas)</span>')+'</button></p>':'');};
 var _vEmpDel=VIEWS.empleados[0];VIEWS.empleados[0]=function(){var h=_vEmpDel.apply(this,arguments);if(role()!=='hr')return h;
   return h.replace(/<button data-act="empstatus" data-id="(\d+)">/g,function(m,id){var e=byId(S.employees,+id);return (empDeletable(e)?'<button class="danger" data-act="empdelone" data-id="'+id+'">🗑️ Eliminar</button>':'')+m;});};
+
+/* ===== 56) Buscadores para encontrar empleados: desplegables largos y lista de Tickets ===== */
+(function(){var css=document.createElement('style');css.textContent='.sel-search{margin:0 0 4px!important;padding:7px 10px!important;font-size:14px!important;border:1px dashed #b8c4d6!important;background:#f8fafc!important}.tk-search{width:100%;margin:8px 0!important;padding:8px 10px!important}';document.head.appendChild(css);})();
+function srchNorm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');}
+var SEL_Q={};
+function enhanceSelects(){[].slice.call(document.querySelectorAll('main select:not([data-srch])')).forEach(function(sel){
+  if(sel.options.length<=12||sel.multiple)return;sel.setAttribute('data-srch','1');
+  var key=(sel.name||sel.id||'')+'|'+(sel.form&&sel.form.dataset.a||'');
+  var inp=document.createElement('input');inp.type='search';inp.className='sel-search';inp.placeholder='🔎 Buscar nombre o nº…';inp.autocomplete='off';inp.value=SEL_Q[key]||'';
+  sel.parentNode.insertBefore(inp,sel);
+  var apply=function(){var ws=srchNorm(inp.value).split(/\s+/).filter(Boolean),first=null,cur=sel.options[sel.selectedIndex],curOk=false;SEL_Q[key]=inp.value;
+    [].forEach.call(sel.options,function(o){var ok=!ws.length||!o.value||ws.every(function(w){return srchNorm(o.textContent).indexOf(w)>=0;});o.hidden=!ok;if(ok&&o.value&&!first)first=o;if(ok&&o===cur&&o.value)curOk=true;});
+    if(ws.length&&!curOk&&first){sel.value=first.value;sel.dispatchEvent(new Event('change',{bubbles:true}));}};
+  inp.addEventListener('input',apply);inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();sel.focus();}});if(inp.value)apply();});}
+function enhanceTickets(){if(S.ui.view!=='tickets'||role()!=='hr')return;var list=document.querySelector('.chat-list');if(!list||list.querySelector('.tk-search'))return;
+  var inp=document.createElement('input');inp.type='search';inp.className='tk-search';inp.placeholder='🔎 Buscar trabajador, nº o asunto…';inp.autocomplete='off';inp.value=S.ui.tkQ||'';
+  var btn=list.querySelector('button');if(btn&&btn.nextSibling)list.insertBefore(inp,btn.nextSibling);else list.insertBefore(inp,list.firstChild);
+  var apply=function(){S.ui.tkQ=inp.value;var ws=srchNorm(inp.value).split(/\s+/).filter(Boolean),n=0;
+    [].forEach.call(list.querySelectorAll('.chat-item'),function(a){var t=a.dataset.srch||'';var ok=!ws.length||ws.every(function(w){return t.indexOf(w)>=0;});a.style.display=ok?'':'none';if(ok)n++;});
+    var none=list.querySelector('.tk-none');if(!n&&ws.length){if(!none){none=document.createElement('p');none.className='muted tk-none';none.style.padding='10px';none.textContent='Nadie coincide con la búsqueda.';list.appendChild(none);}}else if(none)none.remove();};
+  [].forEach.call(list.querySelectorAll('.chat-item'),function(a){var t=byId(S.tickets,+a.dataset.id),e=t?byId(S.employees,t.eid)||{}:{};a.dataset.srch=srchNorm([e.name,e.no,e.center,t&&t.subject,t&&t.cat].join(' '));});
+  inp.addEventListener('input',apply);if(inp.value)apply();}
+var _renderSrch=render;render=function(){var r=_renderSrch.apply(this,arguments);try{enhanceSelects();enhanceTickets();}catch(e){}return r;};
 
 boot();
 })();
