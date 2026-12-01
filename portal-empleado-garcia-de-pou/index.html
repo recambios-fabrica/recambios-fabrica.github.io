@@ -1930,7 +1930,7 @@ render=(function(orig){return function(a){
   if(S&&S.session&&!langBusy){var u=me();if(u&&u.lang&&u.lang!==LANG&&LANG_READY.indexOf(u.lang)>=0){try{localStorage.setItem('portal_lang',u.lang);}catch(e){}loadLang(u.lang).then(function(){render(false);});}
     else if(u&&!u.lang&&LANG!=='es'){u.lang=LANG;}}
   orig(a);langDecorate();};})(render);
-var LANG_V='1796113703';
+var LANG_V='1796113983';
 (function(){var l=langSaved();if(l&&l!=='es')loadLang(l).then(function(){try{render(false);}catch(e){}});})();
 
 /* ===== 18) Organigrama de la empresa: lo ven todos; RR. HH. lo edita (cargos y nombres) ===== */
@@ -4569,6 +4569,10 @@ C.cmevpub=function(b){var e=byId(S.events,+b.dataset.id);if(!e||!cmEvMine(e)||ro
   e.pub=on?1:0;flash(on?'Ya sale en el calendario de toda la plantilla.':'Ahora solo lo ve el comité.','success');stay();};
 C.cmevdel=function(b){var e=byId(S.events,+b.dataset.id);if(!e||!cmEvMine(e)||role()!=='committee')return;if(!confirm('¿Quitar «'+e.title+'»?'))return;
   S.events=S.events.filter(function(x){return x.id!==e.id;});flash('Marca quitada.','success');stay();};
+/* 4) El comité no tiene «Prevención de riesgos» en su modo (lo ve en su portal personal) */
+var _layoutCmPr=layout;layout=function(c){var h=_layoutCmPr(c);if(role()!=='committee')return h;
+  return h.replace(/<a href="#" data-go="(prevencion|epis)"[^>]*>[\s\S]*?<\/a>/g,'');};
+if(VIEWS.prevencion){var _rl=VIEWS.prevencion[1],_ix=_rl.indexOf('committee');if(_ix>=0)_rl.splice(_ix,1);}
 
 /* ===== 52) Horas sindicales: el comité COMUNICA (no pide permiso) y puede adjuntar documentos o fotos ===== */
 uhSt=function(h){return h&&h.status==='Denegada'?'Denegada':'Comunicada';};
