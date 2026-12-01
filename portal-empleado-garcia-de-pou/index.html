@@ -1930,7 +1930,7 @@ render=(function(orig){return function(a){
   if(S&&S.session&&!langBusy){var u=me();if(u&&u.lang&&u.lang!==LANG&&LANG_READY.indexOf(u.lang)>=0){try{localStorage.setItem('portal_lang',u.lang);}catch(e){}loadLang(u.lang).then(function(){render(false);});}
     else if(u&&!u.lang&&LANG!=='es'){u.lang=LANG;}}
   orig(a);langDecorate();};})(render);
-var LANG_V='1796121003';
+var LANG_V='1796123542';
 (function(){var l=langSaved();if(l&&l!=='es')loadLang(l).then(function(){try{render(false);}catch(e){}});})();
 
 /* ===== 18) Organigrama de la empresa: lo ven todos; RR. HH. lo edita (cargos y nombres) ===== */
@@ -4982,7 +4982,7 @@ var _navGroupHtmlAc=navGroupHtml;navGroupHtml=function(html,mobile){if(html.inde
 var _prlNavAc=prlNav;prlNav=function(){var h=_prlNavAc();var m=h.match(/<a [^>]*data-go="incidentes"[^>]*>[\s\S]*?<\/a>/);return m?h.replace(m[0],m[0]+acLink()):acLink()+h;};
 
 /* ===== 60) Versión nueva publicada: la página se actualiza sola (sin tener que recargar a mano) ===== */
-var BUILD_ID='1796121004';
+var BUILD_ID='1796123542';
 (function(){var shown=false;
   function busy(){var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true;
     return [].some.call(document.querySelectorAll('main textarea, main input[type=text], main input:not([type])'),function(x){return x.value&&x.value!==x.defaultValue;});}
@@ -4994,6 +4994,28 @@ var BUILD_ID='1796121004';
     d.onclick=function(e){e.preventDefault();location.reload();};document.body.appendChild(d);}).catch(function(){});}
   if(/^\d+$/.test(BUILD_ID)){setInterval(check,120000);document.addEventListener('visibilitychange',function(){if(!document.hidden)check();});}
 })();
+
+/* ===== 61) Alta, cambio y baja del técnico de Prevención (PRL) — RR. HH. =====
+   Se elige a la persona con buscador (sin tener que saberse el nº), se puede cambiar por otra
+   y, si alguien deja de trabajar (cuenta desactivada), el servidor le quita el acceso solo. */
+function prlCands(){return S.employees.filter(function(e){return e.active!==0&&!e._dir&&+e.prl!==1&&e.role!=='ext';}).sort(function(a,b){return String(a.name).localeCompare(String(b.name));});}
+function prlOpts(){return '<option value="">Elige una persona…</option>'+prlCands().map(function(e){return '<option value="'+e.id+'">'+esc(e.no)+' · '+esc(e.name)+(e.center?' · '+esc(e.center):'')+'</option>';}).join('');}
+prlAccCard=function(){var l=S.employees.filter(function(e){return +e.prl===1&&e.active!==0;}),sw=+S.ui.prlSwap||0;
+  return '<section class="card prl-acc" id="prl-acc"><h2>🦺 Técnico de prevención de riesgos (PRL)</h2><p class="muted">Da de alta a la persona que lleva Prevención. Entra con su nº y su PIN y elige «Prevención de riesgos». Gestiona EPIs, formación, reconocimientos, accidentes y el protocolo de acoso. No ve nóminas, ausencias, fichajes ni datos personales.</p>'+
+    (l.map(function(e){return '<div class="row wrap"><div><b class="no-tr">'+esc(e.name)+'</b><p>Nº <span class="no-tr">'+esc(e.no)+'</span>'+(e.center?' · <span class="no-tr">'+esc(e.center)+'</span>':'')+' · <span class="chip chip-ok">Prevención</span></p></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="ghost" data-act="prlswapgo" data-id="'+e.id+'">🔁 Cambiar por otra persona</button><button class="ghost" data-act="prloff" data-id="'+e.id+'">Quitar acceso</button></div></div>'+
+      (sw===+e.id?'<form data-a="prlswap" data-id="'+e.id+'" style="margin:0 0 12px;padding:10px;border:1px dashed #b8c4d6;border-radius:10px"><label>Nueva persona de Prevención (sustituye a <span class="no-tr">'+esc(e.name)+'</span>)</label><select name="emp_id" required>'+prlOpts()+'</select><div style="display:flex;gap:6px"><button class="primary">Cambiar</button><button type="button" class="ghost" data-act="prlswapgo" data-id="0">Cancelar</button></div></form>':'');}).join('')||'<p class="muted">Todavía no hay nadie dado de alta como Prevención.</p>')+
+    '<form data-a="prladd"><label>'+(l.length?'Añadir otra persona de Prevención':'Dar de alta como Prevención')+'</label><select name="emp_id" required>'+prlOpts()+'</select><button class="primary">Dar de alta como Prevención</button></form>'+
+    '<p class="muted" style="margin-top:8px">ℹ️ Si esta persona deja de trabajar y desactivas o eliminas su cuenta en «Empleados», pierde el acceso de Prevención al momento.</p></section>';};
+C.prlswapgo=function(b){S.ui.prlSwap=+b.dataset.id||0;stay('prl-acc');};
+A.prladd=function(f){var e=byId(S.employees,+f.emp_id);if(!e){flash('Elige una persona.','error');return stay();}
+  if(!confirm('¿Dar de alta a '+e.name+' (nº '+e.no+') como Prevención de riesgos?'))return;prlSet(e,true);};
+A.prlswap=function(f,form){var old=byId(S.employees,+form.dataset.id),e=byId(S.employees,+f.emp_id);if(!old||!e){flash('Elige una persona.','error');return stay();}
+  if(!confirm('¿Cambiar Prevención de '+old.name+' a '+e.name+' (nº '+e.no+')?\n\n'+old.name+' dejará de tener acceso.'))return;
+  rpc('p_set_prl',{p_target:e.id,p_on:true}).then(function(){return rpc('p_set_prl',{p_target:old.id,p_on:false});}).then(function(){
+    e.prl=1;old.prl=0;localPut('employees',e);localPut('employees',old);S.ui.prlSwap=0;flash('Hecho: ahora Prevención es '+e.name+'. '+old.name+' ya no tiene acceso.','success');stay('prl-acc');},
+    function(err){flash('No se ha podido guardar: '+((err&&err.message)||err),'error');stay();});};
+/* también en la página de Prevención de RR. HH. (arriba del todo) */
+var _vPrlInicioP=vPrlInicio;vPrlInicio=function(){var h=_vPrlInicioP();if(prlReal()||role()!=='hr')return h;var k=h.indexOf('</p>');return k>=0?h.slice(0,k+4)+prlAccCard()+h.slice(k+4):prlAccCard()+h;};
 
 boot();
 })();
