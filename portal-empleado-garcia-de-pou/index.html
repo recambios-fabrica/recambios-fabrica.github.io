@@ -1930,7 +1930,7 @@ render=(function(orig){return function(a){
   if(S&&S.session&&!langBusy){var u=me();if(u&&u.lang&&u.lang!==LANG&&LANG_READY.indexOf(u.lang)>=0){try{localStorage.setItem('portal_lang',u.lang);}catch(e){}loadLang(u.lang).then(function(){render(false);});}
     else if(u&&!u.lang&&LANG!=='es'){u.lang=LANG;}}
   orig(a);langDecorate();};})(render);
-var LANG_V='1796118063';
+var LANG_V='1796118231';
 (function(){var l=langSaved();if(l&&l!=='es')loadLang(l).then(function(){try{render(false);}catch(e){}});})();
 
 /* ===== 18) Organigrama de la empresa: lo ven todos; RR. HH. lo edita (cargos y nombres) ===== */
@@ -4684,6 +4684,8 @@ VIEWS.sabados&&(VIEWS.sabados[0]=function(){return vSabados();});
 C.satallp=function(b){var eid=+b.dataset.eid,need=satNeed(),sc=satScope(),g=S.satreq.filter(function(x){return x.eid===eid&&satSt(x)===need&&inScope(x.section,sc);}),e=byId(S.employees,eid)||{};
   if(!g.length||!confirm('¿'+(role()==='dir'?'Autorizar':'Dar el visto bueno a')+' los '+g.length+' sábados de '+e.name+'?'))return;var n=0;g.forEach(function(x){if(satApprove(x))n++;});flash(n+' sábados '+(role()==='dir'?'autorizados':'con visto bueno')+'.','success');stay();};
 document.addEventListener('input',function(ev){var t=ev.target;if(!t||t.id!=='satq')return;S.ui.satQ=t.value;clearTimeout(window.__satT);window.__satT=setTimeout(function(){var p=t.selectionStart;render();var n=document.getElementById('satq');if(n){n.focus();try{n.setSelectionRange(p,p);}catch(x){}}},250);});
+/* «Convenio y salarios» no sale en los modos de encargado y dirección (lo ven en su portal personal) */
+var _layoutConvSd=layout;layout=function(c){var h=_layoutConvSd(c),r=role();if(r!=='sup'&&r!=='dir')return h;return h.replace(/<a href="#" data-go="convenio"[^>]*>[\s\S]*?<\/a>/g,'');};
 
 /* ===== 54) Sábados: límites que decide RR. HH. (semanas por delante y máximo al mes) ===== */
 function satRules(){var c=CO();return {weeks:Math.max(0,parseInt(c.satWeeks,10)||0),max:Math.max(0,parseInt(c.satMax,10)||0)};}
