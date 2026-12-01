@@ -1930,7 +1930,7 @@ render=(function(orig){return function(a){
   if(S&&S.session&&!langBusy){var u=me();if(u&&u.lang&&u.lang!==LANG&&LANG_READY.indexOf(u.lang)>=0){try{localStorage.setItem('portal_lang',u.lang);}catch(e){}loadLang(u.lang).then(function(){render(false);});}
     else if(u&&!u.lang&&LANG!=='es'){u.lang=LANG;}}
   orig(a);langDecorate();};})(render);
-var LANG_V='1796119330';
+var LANG_V='1796121003';
 (function(){var l=langSaved();if(l&&l!=='es')loadLang(l).then(function(){try{render(false);}catch(e){}});})();
 
 /* ===== 18) Organigrama de la empresa: lo ven todos; RR. HH. lo edita (cargos y nombres) ===== */
@@ -4980,6 +4980,20 @@ NAV_GROUPS.forEach(function(G){if(G[0]==='prl'&&G[3].indexOf('acoso')<0)G[3].pus
 function acLink(){var n=acNew();return '<a href="#" data-go="acoso"'+(n?' class="nav-alert"':'')+'>'+navIc('acoso')+'Protocolo de acoso'+(n?' <span class="badge-red">'+n+'</span>':'')+'</a>';}
 var _navGroupHtmlAc=navGroupHtml;navGroupHtml=function(html,mobile){if(html.indexOf('data-go="acoso"')<0){var m=html.match(/<a [^>]*data-go="prevencion"[^>]*>[\s\S]*?<\/a>/);if(m)html=html.replace(m[0],m[0]+acLink());}return _navGroupHtmlAc(html,mobile);};
 var _prlNavAc=prlNav;prlNav=function(){var h=_prlNavAc();var m=h.match(/<a [^>]*data-go="incidentes"[^>]*>[\s\S]*?<\/a>/);return m?h.replace(m[0],m[0]+acLink()):acLink()+h;};
+
+/* ===== 60) Versión nueva publicada: la página se actualiza sola (sin tener que recargar a mano) ===== */
+var BUILD_ID='1796121004';
+(function(){var shown=false;
+  function busy(){var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true;
+    return [].some.call(document.querySelectorAll('main textarea, main input[type=text], main input:not([type])'),function(x){return x.value&&x.value!==x.defaultValue;});}
+  function check(){if(document.hidden&&shown)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(t){
+    var m=t.match(/var BUILD_ID='(\d+)'/);if(!m||m[1]===BUILD_ID)return;
+    if(!busy()){location.reload();return;}
+    if(shown)return;shown=true;var d=document.createElement('a');d.href='#';d.textContent='🔄 Hay una versión nueva del portal. Pulsa aquí para actualizar.';
+    d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:9999;background:#133f6e;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;text-decoration:none;box-shadow:0 6px 20px #0004';
+    d.onclick=function(e){e.preventDefault();location.reload();};document.body.appendChild(d);}).catch(function(){});}
+  if(/^\d+$/.test(BUILD_ID)){setInterval(check,120000);document.addEventListener('visibilitychange',function(){if(!document.hidden)check();});}
+})();
 
 boot();
 })();
