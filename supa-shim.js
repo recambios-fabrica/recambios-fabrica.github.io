@@ -188,6 +188,7 @@
       saveSession(null); location.reload();
     });
     mk('Contraseña', 'Cambiar mi contraseña', () => showNewPassword(false));
+    if (me && me.admin && window.RG_VAC) mk('🏖 Vacaciones', 'Vacaciones de los mecánicos 2027 (solo administradores)', () => window.RG_VAC.open());
     if (me && me.admin && window.RG_PLAN) mk('🛠 Plan mant.', 'Plan de mantenimiento de instalaciones (solo administradores)', () => window.RG_PLAN.open());
     mk('↻ Sincronizar', 'Traer las OT de Fixner y los cambios del Excel', openSyncHelp);
     if (me && me.admin) mk('Importar copia', 'Cargar la copia descargada de la web de Claude', openImport);
