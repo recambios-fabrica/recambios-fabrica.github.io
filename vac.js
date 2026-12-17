@@ -41,7 +41,7 @@
   const UN = () => V.unidad === 'nat' ? 'nat.' : 'lab.';
   const guardaCfg = async () => { try { await V.db.collection(CFG).doc('general').set({ max: V.max, dias: V.dias, unidad: V.unidad }); } catch (_) {} };
   try { V.uno = localStorage.getItem('rgv-uno') !== '0'; } catch (_) {}
-  const UNO = '#0B66C3', SELC = '#e8590c';
+  const UNO = '#4A5568', SELC = '#C9772E';
   const $ = id => document.getElementById(id);
 
   function porDia() { const r = {}; vis().forEach(m => (m.dias || []).forEach(k => (r[k] = r[k] || []).push(m))); return r; }
@@ -91,7 +91,7 @@
     .rgv-trk i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
     .rgv-mesg{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:120px;margin-top:6px}
     .rgv-mesg div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:#55595e}
-    .rgv-mesg b{display:block;width:100%;background:#0B66C3;border-radius:4px 4px 0 0;min-height:1px}
+    .rgv-mesg b{display:block;width:100%;background:#4A5568;border-radius:4px 4px 0 0;min-height:1px}
     .rgv-gr2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}@media(max-width:1000px){.rgv-gr2{grid-template-columns:minmax(0,1fr)}}
     .rgv-fil{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff6f0;border:1px solid #f3c7a8;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px}
     #rgv-conf{list-style:none;margin:0;padding:0}
@@ -107,11 +107,11 @@
     .rgv-g .h{font-size:11px;color:#55595e;text-align:center}
     .rgv-d{position:relative;aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font:13px 'IBM Plex Sans',system-ui,sans-serif;cursor:pointer;user-select:none;border:0;padding:0;background:transparent;color:#1c1f22}
     .rgv-d:hover{box-shadow:inset 0 0 0 2px #1c1f22}
-    .rgv-d.we{color:#8a8d91;background:#efeee9}
-    .rgv-d.fn{background:#e6261f;color:#fff;font-weight:600}.rgv-d.fl{background:#ffb400;font-weight:600}
-    .rgv-d.tr{background:#00b0f0;color:#fff;font-weight:600}.rgv-d.vf{background:#1a7f37;color:#fff;font-weight:600}
-    .rgv-d.v{color:#fff;font-weight:700;text-shadow:0 0 3px rgba(0,0,0,.45)}
-    .rgv-d.c{box-shadow:inset 0 0 0 3px #b42318;animation:rgvp 1.3s infinite}
+    .rgv-d.we{color:#9a9da1;background:#f3f2ee}
+    .rgv-d.fn{background:#F6CFCF;color:#8A1C1C;font-weight:600}.rgv-d.fl{background:#FBF1B0;color:#6B5A00;font-weight:600}
+    .rgv-d.tr{background:#CDEBF7;color:#0B5A75;font-weight:600}.rgv-d.vf{background:#DCEFD4;color:#2F6B1E;font-weight:600}
+    .rgv-d.v{color:#fff;font-weight:600}
+    .rgv-d.c{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #C0392B}
     .rgv-d em{position:absolute;top:-5px;right:-5px;background:#b42318;color:#fff;font-style:normal;font-size:10px;font-weight:700;border-radius:99px;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 3px}
     @keyframes rgvp{50%{box-shadow:inset 0 0 0 3px transparent}}
     @media (prefers-reduced-motion:reduce){.rgv-d.c{animation:none}}`;
@@ -150,7 +150,7 @@
           <section class="rgv-p"><h3>Exportar</h3><button class="rgv-btn sec" id="rgv-xls" style="width:100%">⬇ Descargar Excel</button><p class="rgv-h" id="rgv-xmsg">Periodos de cada mecánico y calendario día a día.</p></section>
         </div>
         <div>
-          <div class="rgv-leg"><span><i style="background:#e6261f"></i>Fiesta nacional / autonómica</span><span><i style="background:#ffb400"></i>Fiesta local</span><span><i style="background:#00b0f0"></i>Traslado de sábado festivo</span><span><i style="background:#1a7f37"></i>Vacaciones de fábrica</span><span><i style="background:#efeee9"></i>Fin de semana</span><span><i style="box-shadow:inset 0 0 0 3px #b42318"></i>Coincidencia</span><span id="rgv-leg1"><i style="background:#0B66C3"></i>Vacaciones <i style="background:#e8590c;margin-left:6px"></i>Mecánico elegido</span><label style="display:inline-flex;align-items:center;gap:6px;margin-left:auto;cursor:pointer;color:#1c1f22"><input type="checkbox" id="rgv-uno" style="width:18px;height:18px;min-height:0"> Un color por mecánico</label></div>
+          <div class="rgv-leg"><span><i style="background:#F6CFCF"></i>Fiesta nacional / autonómica</span><span><i style="background:#FBF1B0"></i>Fiesta local</span><span><i style="background:#CDEBF7"></i>Traslado de sábado festivo</span><span><i style="background:#DCEFD4"></i>Vacaciones de fábrica</span><span><i style="background:#f3f2ee;box-shadow:inset 0 0 0 1px #e2e0da"></i>Fin de semana</span><span><i style="box-shadow:0 0 0 2px #C0392B"></i>Coincidencia</span><span id="rgv-leg1"><i style="background:#4A5568"></i>Vacaciones <i style="background:#C9772E;margin-left:6px"></i>Persona elegida</span><label style="display:inline-flex;align-items:center;gap:6px;margin-left:auto;cursor:pointer;color:#1c1f22"><input type="checkbox" id="rgv-uno" style="width:18px;height:18px;min-height:0"> Un color por mecánico</label></div>
           <section class="rgv-p" id="rgv-gr"></section>
           <div id="rgv-fil" class="rgv-fil" style="display:none"></div>
           <div id="rgv-cal"></div>
@@ -232,7 +232,7 @@
     const L = vis(); if (!L.length) { el.style.display = 'none'; return; } el.style.display = '';
     const mx = Math.max(1, ...L.map(m => Math.max(tope(m) || 0, usados(m))));
     const bars = L.map(m => { const u = usados(m), t = tope(m), over = t && u > t;
-      return `<div class="rgv-bar"><span title="${esc(nom(m))}">${esc(nom(m))}</span><div class="rgv-trk">${t ? `<i style="width:${t / mx * 100}%;background:#dcd9cf"></i>` : ''}<i style="width:${u / mx * 100}%;background:${over ? '#b42318' : (V.uno ? '#0B66C3' : esc(m.color))}"></i></div><span>${u}${t ? ' / ' + t : ''} ${UN()}</span></div>`; }).join('');
+      return `<div class="rgv-bar"><span title="${esc(nom(m))}">${esc(nom(m))}</span><div class="rgv-trk">${t ? `<i style="width:${t / mx * 100}%;background:#dcd9cf"></i>` : ''}<i style="width:${u / mx * 100}%;background:${over ? '#b42318' : (V.uno ? UNO : esc(m.color))}"></i></div><span>${u}${t ? ' / ' + t : ''} ${UN()}</span></div>`; }).join('');
     const pm = Array(12).fill(0); L.forEach(m => m.dias.forEach(k => { if (V.unidad === 'nat' || laborable(k)) pm[+k.slice(5, 7) - 1]++; }));
     const pmx = Math.max(1, ...pm);
     const meses = pm.map((v, i) => `<div><span>${v || ''}</span><b style="height:${v / pmx * 85}%"></b>${MES[i].slice(0, 3)}</div>`).join('');
