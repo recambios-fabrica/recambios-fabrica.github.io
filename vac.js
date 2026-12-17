@@ -100,7 +100,7 @@
       d = document.createElement('div'); d.id = 'rgv';
       d.innerHTML = `<header><img src="logo.png" alt=""><b>Vacaciones mecánicos ${Y}</b><span id="rgv-st">Cargando…</span><span class="sp"></span><button id="rgv-xx">← Volver a pedidos</button></header>
       <main>
-        <aside>
+        <div class="rgv-side">
           <section class="rgv-p"><h3>Mecánicos</h3><div id="rgv-lista"></div>
             <form id="rgv-add" style="margin-top:10px"><div class="rgv-r"><input id="rgv-nop" placeholder="Nº operario" maxlength="12" inputmode="numeric" style="flex:0 1 110px"><input id="rgv-nno" placeholder="Nombre" maxlength="60"></div>
             <div class="rgv-r" style="margin-top:6px"><input id="rgv-ngr" placeholder="Equipo" maxlength="30" list="rgv-grs"><button class="rgv-btn" type="submit" style="flex:0 0 auto">Añadir</button></div><datalist id="rgv-grs"></datalist></form>
@@ -115,7 +115,7 @@
             <select id="rgv-max"><option value="1">1 por equipo (no puede coincidir nadie)</option><option value="2">2</option><option value="3">3</option></select>
             <ul id="rgv-conf" style="margin-top:10px"></ul></section>
           <section class="rgv-p"><h3>Exportar</h3><button class="rgv-btn sec" id="rgv-xls" style="width:100%">⬇ Descargar Excel</button><p class="rgv-h" id="rgv-xmsg">Periodos de cada mecánico y calendario día a día.</p></section>
-        </aside>
+        </div>
         <div>
           <div class="rgv-leg"><span><i style="background:#e6261f"></i>Fiesta nacional / autonómica</span><span><i style="background:#ffb400"></i>Fiesta local</span><span><i style="background:#00b0f0"></i>Traslado de sábado festivo</span><span><i style="background:#1a7f37"></i>Vacaciones de fábrica</span><span><i style="background:#efeee9"></i>Fin de semana</span><span><i style="box-shadow:inset 0 0 0 3px #b42318"></i>Coincidencia</span></div>
           <div id="rgv-cal"></div>
