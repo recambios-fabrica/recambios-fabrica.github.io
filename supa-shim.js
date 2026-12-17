@@ -188,7 +188,11 @@
       saveSession(null); location.reload();
     });
     mk('Contraseña', 'Cambiar mi contraseña', () => showNewPassword(false));
-    if (me && me.admin && window.RG_VAC) mk('🏖 Vacaciones', 'Vacaciones de los mecánicos 2027 (solo administradores)', () => window.RG_VAC.open());
+    if (me && window.RG_VAC) {
+      const vb = () => mk('🏖 Vacaciones', 'Vacaciones de mecánicos y jardineros 2027', () => window.RG_VAC.open());
+      if (me.admin) vb();
+      else dbNs.doc('vac_config/acceso').get().then(s => { const d = s && s.exists ? s.data() : null; if (d && (d.ids || []).includes(me.id)) vb(); }).catch(() => {});
+    }
     if (me && me.admin && window.RG_PLAN) mk('🛠 Plan mant.', 'Plan de mantenimiento de instalaciones (solo administradores)', () => window.RG_PLAN.open());
     mk('↻ Sincronizar', 'Traer las OT de Fixner y los cambios del Excel', openSyncHelp);
     if (me && me.admin) mk('Importar copia', 'Cargar la copia descargada de la web de Claude', openImport);
@@ -334,6 +338,7 @@
     async get(bucket, id) { const t = await token(); const r = await realFetch(`${URL0}/storage/v1/object/authenticated/${bucket}/${id}`, { headers: { apikey: KEY, Authorization: 'Bearer ' + t } }); if (!r.ok) throw new Error('No se pudo abrir el archivo'); return r.blob(); },
     isAdmin: () => !!(me && me.admin),
     me: () => (me ? { id: me.id, name: me.name } : null),
+    people: async () => { if (!(me && me.admin)) return []; const l = await rest('GET', '/rest/v1/people?select=id,name,email&order=name'); return l || []; },
   });
   const downloadsNs = Object.freeze({
     async save({ filename, data }) {
