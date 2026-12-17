@@ -93,6 +93,7 @@
     .rgv-mesg div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:#55595e}
     .rgv-mesg b{display:block;width:100%;background:#0B66C3;border-radius:4px 4px 0 0;min-height:1px}
     .rgv-gr2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}@media(max-width:1000px){.rgv-gr2{grid-template-columns:minmax(0,1fr)}}
+    .rgv-fil{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff6f0;border:1px solid #f3c7a8;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px}
     #rgv-conf{list-style:none;margin:0;padding:0}
     #rgv-conf li{padding:8px 0;border-top:1px solid #eeede8;font-size:13px}#rgv-conf li:first-child{border-top:0}
     #rgv-conf b{color:#b42318}.rgv-ok{color:#1a7f37;font-weight:600}
@@ -151,6 +152,7 @@
         <div>
           <div class="rgv-leg"><span><i style="background:#e6261f"></i>Fiesta nacional / autonómica</span><span><i style="background:#ffb400"></i>Fiesta local</span><span><i style="background:#00b0f0"></i>Traslado de sábado festivo</span><span><i style="background:#1a7f37"></i>Vacaciones de fábrica</span><span><i style="background:#efeee9"></i>Fin de semana</span><span><i style="box-shadow:inset 0 0 0 3px #b42318"></i>Coincidencia</span><span id="rgv-leg1"><i style="background:#0B66C3"></i>Vacaciones <i style="background:#e8590c;margin-left:6px"></i>Mecánico elegido</span><label style="display:inline-flex;align-items:center;gap:6px;margin-left:auto;cursor:pointer;color:#1c1f22"><input type="checkbox" id="rgv-uno" style="width:18px;height:18px;min-height:0"> Un color por mecánico</label></div>
           <section class="rgv-p" id="rgv-gr"></section>
+          <div id="rgv-fil" class="rgv-fil" style="display:none"></div>
           <div id="rgv-cal"></div>
         </div>
       </main>`;
@@ -198,13 +200,13 @@
       let lab = 0; for (let d = 1; d <= n; d++) if (laborable(key(m, d))) lab++;
       h += `<div class="rgv-mes"><h4>${MES[m]}<small>${lab} días laborables</small></h4><div class="rgv-g">` + ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<span class="h">${x}</span>`).join('') + '<span></span>'.repeat(first);
       for (let d = 1; d <= n; d++) {
-        const k = key(m, d), t = tipo[k], w = dow(k) > 4, who = pd[k] || [];
+        const k = key(m, d), t = tipo[k], w = dow(k) > 4, todos = pd[k] || [], who = V.sel ? todos.filter(x => x.id === V.sel) : todos;
         let cls = 'rgv-d', sty = '', tit = fmt(k) + (t ? ' · ' + t[1] : w ? ' · fin de semana' : ''), badge = '';
         if (who.length) {
-          cls += ' v'; const c = V.uno ? [who.some(x => x.id === V.sel) ? SELC : UNO] : who.map(x => x.color);
+          cls += ' v'; const c = V.uno ? [V.sel ? SELC : UNO] : who.map(x => x.color);
           sty = c.length === 1 ? `background:${c[0]}` : `background:linear-gradient(135deg,${c.map((x, i) => `${x} ${i * 100 / c.length}% ${(i + 1) * 100 / c.length}%`).join(',')})`;
           tit += ' · ' + who.map(nom).join(', ');
-          const ch = laborable(k) ? choques(who) : [];
+          const ch = laborable(k) ? choques(todos).filter(([, l]) => !V.sel || l.some(x => x.id === V.sel)) : [];
           if (ch.length) { cls += ' c'; badge = `<em>${Math.max(...ch.map(([, l]) => l.length))}</em>`; tit += ' · COINCIDEN: ' + ch.map(([g, l]) => g + ' (' + l.map(nom).join(', ') + ')').join('; '); }
         } else if (t) cls += ' ' + t[0]; else if (w) cls += ' we';
         h += `<button class="${cls}" type="button" data-k="${k}" style="${esc(sty)}" title="${esc(tit)}">${d}${badge}</button>`;
@@ -224,7 +226,7 @@
     gr.sort((a, b) => a.ini < b.ini ? -1 : 1);
     $('rgv-conf').innerHTML = gr.map(g => `<li><b>${g.ini === g.fin ? fmt(g.ini) : fmt(g.ini) + ' – ' + fmt(g.fin)}</b> · ${g.n} día${g.n > 1 ? 's' : ''} laborable${g.n > 1 ? 's' : ''} · ${esc(g.eq)}<br>${g.who.map(x => esc(nom(x))).join(', ')}</li>`).join('');
   }
-  function draw() { if (!$('rgv-lista')) return; document.querySelectorAll('[data-vista]').forEach(b => b.classList.toggle('on', b.dataset.vista === V.vista)); $('rgv-tit').textContent = V.vista === 'jar' ? 'Jardineros' : 'Mecánicos'; drawLista(); drawCal(); drawConf(); drawGr(); drawAcc(); }
+  function draw() { if (!$('rgv-lista')) return; document.querySelectorAll('[data-vista]').forEach(b => b.classList.toggle('on', b.dataset.vista === V.vista)); $('rgv-tit').textContent = V.vista === 'jar' ? 'Jardineros' : 'Mecánicos'; drawLista(); drawCal(); drawConf(); drawGr(); drawFiltro(); drawAcc(); }
   function drawGr() {
     const el = $('rgv-gr'); if (!el) return;
     const L = vis(); if (!L.length) { el.style.display = 'none'; return; } el.style.display = '';
@@ -235,6 +237,14 @@
     const pmx = Math.max(1, ...pm);
     const meses = pm.map((v, i) => `<div><span>${v || ''}</span><b style="height:${v / pmx * 85}%"></b>${MES[i].slice(0, 3)}</div>`).join('');
     el.innerHTML = `<div class="rgv-gr2"><div><h3>Días cogidos por persona</h3>${bars}<p class="rgv-h">Barra gris: días que le corresponden. En rojo, si se pasa.</p></div><div><h3>Días de vacaciones por mes</h3><div class="rgv-mesg">${meses}</div><p class="rgv-h">Suma de días ${V.unidad === 'nat' ? 'naturales' : 'laborables'} de todas las personas de la lista.</p></div></div>`;
+  }
+  function drawFiltro() {
+    const el = $('rgv-fil'); if (!el) return;
+    const m = V.sel && V.mecs.find(x => x.id === V.sel);
+    if (!m) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    el.innerHTML = `<span>Mostrando solo las vacaciones de <b>${esc(nom(m))}</b>.</span><button class="rgv-btn sec" type="button" id="rgv-todos">Ver las de todos</button>`;
+    $('rgv-todos').onclick = () => { V.sel = null; drawLista(); drawCal(); drawFiltro(); };
   }
   function drawAcc() {
     const el = $('rgv-acc'); if (!el) return;
@@ -283,7 +293,7 @@
         try { await V.db.collection(COL).doc(id).delete(); st('Borrado'); } catch (_) { st('No se ha podido borrar'); }
         return;
       }
-      const r = e.target.closest('.rgv-m'); if (r) { V.sel = r.dataset.id === V.sel ? null : r.dataset.id; V.borrar = null; drawLista(); if (V.uno) drawCal(); }
+      const r = e.target.closest('.rgv-m'); if (r) { V.sel = r.dataset.id === V.sel ? null : r.dataset.id; V.borrar = null; drawLista(); drawCal(); drawFiltro(); }
     });
     L.addEventListener('submit', e => {
       e.preventDefault(); const m = V.mecs.find(x => x.id === V.edit); if (!m) return;
