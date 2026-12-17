@@ -32,7 +32,9 @@
   const nom = m => m.num ? (m.num + (m.nombre ? ' · ' + m.nombre : '')) : (m.nombre || '');
   const grp = m => m.grupo || 'Sin equipo';
 
-  const V = { db: null, mecs: [], sel: null, max: 1, borrar: null, edit: null, msg: '' };
+  const V = { db: null, mecs: [], sel: null, max: 1, borrar: null, edit: null, msg: '', uno: true };
+  try { V.uno = localStorage.getItem('rgv-uno') !== '0'; } catch (_) {}
+  const UNO = '#0B66C3', SELC = '#e8590c';
   const $ = id => document.getElementById(id);
 
   function porDia() { const r = {}; V.mecs.forEach(m => (m.dias || []).forEach(k => (r[k] = r[k] || []).push(m))); return r; }
@@ -68,6 +70,10 @@
     .rgv-x{border:0;background:transparent;color:#55595e;font:12px 'IBM Plex Sans',system-ui,sans-serif;cursor:pointer;padding:4px 6px;border-radius:6px}
     .rgv-x:hover{background:#eeede8}.rgv-x.ok{background:#b42318;color:#fff}
     .rgv-ed{border:2px solid #e8590c;border-radius:8px;padding:4px 10px 10px;margin:4px 0}
+    .rgv-cols{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .rgv-c{width:26px;height:26px;border-radius:6px;border:2px solid #fff;box-shadow:0 0 0 1px #dddbd4;cursor:pointer;padding:0}
+    .rgv-c.on{box-shadow:0 0 0 2px #1c1f22}
+    .rgv-cols input[type=color]{width:40px;height:30px;padding:0 2px;min-height:0;cursor:pointer}
     #rgv-conf{list-style:none;margin:0;padding:0}
     #rgv-conf li{padding:8px 0;border-top:1px solid #eeede8;font-size:13px}#rgv-conf li:first-child{border-top:0}
     #rgv-conf b{color:#b42318}.rgv-ok{color:#1a7f37;font-weight:600}
@@ -117,7 +123,7 @@
           <section class="rgv-p"><h3>Exportar</h3><button class="rgv-btn sec" id="rgv-xls" style="width:100%">⬇ Descargar Excel</button><p class="rgv-h" id="rgv-xmsg">Periodos de cada mecánico y calendario día a día.</p></section>
         </div>
         <div>
-          <div class="rgv-leg"><span><i style="background:#e6261f"></i>Fiesta nacional / autonómica</span><span><i style="background:#ffb400"></i>Fiesta local</span><span><i style="background:#00b0f0"></i>Traslado de sábado festivo</span><span><i style="background:#1a7f37"></i>Vacaciones de fábrica</span><span><i style="background:#efeee9"></i>Fin de semana</span><span><i style="box-shadow:inset 0 0 0 3px #b42318"></i>Coincidencia</span></div>
+          <div class="rgv-leg"><span><i style="background:#e6261f"></i>Fiesta nacional / autonómica</span><span><i style="background:#ffb400"></i>Fiesta local</span><span><i style="background:#00b0f0"></i>Traslado de sábado festivo</span><span><i style="background:#1a7f37"></i>Vacaciones de fábrica</span><span><i style="background:#efeee9"></i>Fin de semana</span><span><i style="box-shadow:inset 0 0 0 3px #b42318"></i>Coincidencia</span><span id="rgv-leg1"><i style="background:#0B66C3"></i>Vacaciones <i style="background:#e8590c;margin-left:6px"></i>Mecánico elegido</span><label style="display:inline-flex;align-items:center;gap:6px;margin-left:auto;cursor:pointer;color:#1c1f22"><input type="checkbox" id="rgv-uno" style="width:18px;height:18px;min-height:0"> Un color por mecánico</label></div>
           <div id="rgv-cal"></div>
         </div>
       </main>`;
@@ -141,13 +147,13 @@
   const st = t => { const e = $('rgv-st'); if (e) e.textContent = t; };
 
   function drawLista() {
-    const keep = V.edit && $('rgv-enum') ? ['rgv-enum', 'rgv-enom', 'rgv-egr', 'rgv-etu'].map(i => [i, $(i).value]) : null, foc = document.activeElement && document.activeElement.id;
+    const keep = V.edit && $('rgv-enum') ? ['rgv-enum', 'rgv-enom', 'rgv-egr', 'rgv-etu', 'rgv-eco'].map(i => [i, $(i).value]) : null, foc = document.activeElement && document.activeElement.id;
     let ult = null;
     $('rgv-lista').innerHTML = V.mecs.length ? V.mecs.map(m => {
       const cab = grp(m) !== ult ? `<p class="rgv-gh">${esc(ult = grp(m))}</p>` : '';
-      if (m.id === V.edit) return cab + `<form class="rgv-ed" id="rgv-edf"><label for="rgv-enum">Nº operario</label><input id="rgv-enum" value="${esc(m.num)}" maxlength="12" inputmode="numeric"><label for="rgv-enom">Nombre</label><input id="rgv-enom" value="${esc(m.nombre)}" maxlength="60"><label for="rgv-egr">Equipo</label><input id="rgv-egr" value="${esc(m.grupo)}" maxlength="30" list="rgv-grs"><label for="rgv-etu">Turno</label><input id="rgv-etu" value="${esc(m.turno)}" maxlength="30"><div class="rgv-r" style="margin-top:10px"><button class="rgv-btn" type="submit">Guardar</button><button class="rgv-btn sec" type="button" data-cancel>Cancelar</button></div><p class="rgv-h" id="rgv-emsg"></p></form>`;
+      if (m.id === V.edit) return cab + `<form class="rgv-ed" id="rgv-edf"><label for="rgv-enum">Nº operario</label><input id="rgv-enum" value="${esc(m.num)}" maxlength="12" inputmode="numeric"><label for="rgv-enom">Nombre</label><input id="rgv-enom" value="${esc(m.nombre)}" maxlength="60"><label for="rgv-egr">Equipo</label><input id="rgv-egr" value="${esc(m.grupo)}" maxlength="30" list="rgv-grs"><label for="rgv-etu">Turno</label><input id="rgv-etu" value="${esc(m.turno)}" maxlength="30"><label for="rgv-eco">Color</label><div class="rgv-cols">${COLS.map(c => `<button type="button" class="rgv-c${c === m.color ? ' on' : ''}" data-col="${c}" style="background:${c}" title="${c}"></button>`).join('')}<input id="rgv-eco" type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#0a5cff')}" title="Otro color"></div><div class="rgv-r" style="margin-top:10px"><button class="rgv-btn" type="submit">Guardar</button><button class="rgv-btn sec" type="button" data-cancel>Cancelar</button></div><p class="rgv-h" id="rgv-emsg"></p></form>`;
       const lab = m.dias.filter(laborable).length, nat = m.dias.length;
-      return cab + `<div class="rgv-m${m.id === V.sel ? ' on' : ''}" data-id="${esc(m.id)}" tabindex="0"><span class="rgv-sw" style="background:${esc(m.color)}"></span><b>${esc(nom(m))}${m.turno ? `<span>${esc(m.turno)}</span>` : ''}</b><small>${lab} lab.<br>${nat} nat.</small><button class="rgv-x" type="button" data-edit="${esc(m.id)}">Editar</button><button class="rgv-x${V.borrar === m.id ? ' ok' : ''}" type="button" data-del="${esc(m.id)}">${V.borrar === m.id ? '¿Borrar?' : 'Quitar'}</button></div>`;
+      return cab + `<div class="rgv-m${m.id === V.sel ? ' on' : ''}" data-id="${esc(m.id)}" tabindex="0">${V.uno ? '' : `<span class="rgv-sw" style="background:${esc(m.color)}"></span>`}<b>${esc(nom(m))}${m.turno ? `<span>${esc(m.turno)}</span>` : ''}</b><small>${lab} lab.<br>${nat} nat.</small><button class="rgv-x" type="button" data-edit="${esc(m.id)}">Editar</button><button class="rgv-x${V.borrar === m.id ? ' ok' : ''}" type="button" data-del="${esc(m.id)}">${V.borrar === m.id ? '¿Borrar?' : 'Quitar'}</button></div>`;
     }).join('') : '<p class="rgv-h" style="margin:0">Todavía no hay mecánicos.</p>';
     if (keep) { keep.forEach(([i, v]) => { if ($(i)) $(i).value = v; }); if (foc && $(foc)) $(foc).focus(); }
     $('rgv-grs').innerHTML = [...new Set(V.mecs.map(x => x.grupo).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join('');
@@ -166,7 +172,7 @@
         const k = key(m, d), t = tipo[k], w = dow(k) > 4, who = pd[k] || [];
         let cls = 'rgv-d', sty = '', tit = fmt(k) + (t ? ' · ' + t[1] : w ? ' · fin de semana' : ''), badge = '';
         if (who.length) {
-          cls += ' v'; const c = who.map(x => x.color);
+          cls += ' v'; const c = V.uno ? [who.some(x => x.id === V.sel) ? SELC : UNO] : who.map(x => x.color);
           sty = c.length === 1 ? `background:${c[0]}` : `background:linear-gradient(135deg,${c.map((x, i) => `${x} ${i * 100 / c.length}% ${(i + 1) * 100 / c.length}%`).join(',')})`;
           tit += ' · ' + who.map(nom).join(', ');
           const ch = laborable(k) ? choques(who) : [];
@@ -221,6 +227,8 @@
       const ed = e.target.closest('[data-edit]');
       if (ed) { V.edit = ed.dataset.edit; V.borrar = null; drawLista(); const f = $('rgv-enom'); if (f) f.focus(); return; }
       if (e.target.closest('[data-cancel]')) { V.edit = null; drawLista(); return; }
+      const cb = e.target.closest('[data-col]');
+      if (cb) { $('rgv-eco').value = cb.dataset.col; L.querySelectorAll('.rgv-c').forEach(x => x.classList.toggle('on', x === cb)); return; }
       if (e.target.closest('.rgv-ed')) return;
       const del = e.target.closest('[data-del]');
       if (del) {
@@ -230,14 +238,14 @@
         try { await V.db.collection(COL).doc(id).delete(); st('Borrado'); } catch (_) { st('No se ha podido borrar'); }
         return;
       }
-      const r = e.target.closest('.rgv-m'); if (r) { V.sel = r.dataset.id === V.sel ? null : r.dataset.id; V.borrar = null; drawLista(); }
+      const r = e.target.closest('.rgv-m'); if (r) { V.sel = r.dataset.id === V.sel ? null : r.dataset.id; V.borrar = null; drawLista(); if (V.uno) drawCal(); }
     });
     L.addEventListener('submit', e => {
       e.preventDefault(); const m = V.mecs.find(x => x.id === V.edit); if (!m) return;
       const num = $('rgv-enum').value.trim(), nombre = $('rgv-enom').value.trim();
       if (!num && !nombre) { $('rgv-emsg').textContent = 'Pon al menos el número o el nombre.'; return; }
       if (num && V.mecs.some(x => x.id !== m.id && x.num === num)) { $('rgv-emsg').textContent = 'Ese nº de operario ya lo tiene otro mecánico.'; return; }
-      Object.assign(m, { num, nombre, grupo: $('rgv-egr').value.trim(), turno: $('rgv-etu').value.trim() });
+      Object.assign(m, { num, nombre, grupo: $('rgv-egr').value.trim(), turno: $('rgv-etu').value.trim(), color: $('rgv-eco').value || m.color });
       V.edit = null; draw(); guardar(m);
     });
     L.addEventListener('keydown', e => {
@@ -255,6 +263,8 @@
     $('rgv-qt').onclick = () => rango(false);
     $('rgv-max').onchange = async () => { V.max = +$('rgv-max').value; drawCal(); drawConf(); try { await V.db.collection(CFG).doc('general').set({ max: V.max }); } catch (_) {} };
     $('rgv-xls').onclick = excel;
+    $('rgv-uno').checked = !V.uno; $('rgv-leg1').style.display = V.uno ? '' : 'none';
+    $('rgv-uno').onchange = () => { V.uno = !$('rgv-uno').checked; $('rgv-leg1').style.display = V.uno ? '' : 'none'; try { localStorage.setItem('rgv-uno', V.uno ? '1' : '0'); } catch (_) {} drawLista(); drawCal(); };
   }
 
   function excel() {
