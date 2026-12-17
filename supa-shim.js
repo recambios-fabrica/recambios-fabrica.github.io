@@ -337,6 +337,7 @@
     async upload(bucket, blob, type) { const id = hex(16); await rest('POST', `/storage/v1/object/${bucket}/${id}`, blob, { 'Content-Type': type || blob.type || 'application/octet-stream', 'x-upsert': 'true' }); return id; },
     async get(bucket, id) { const t = await token(); const r = await realFetch(`${URL0}/storage/v1/object/authenticated/${bucket}/${id}`, { headers: { apikey: KEY, Authorization: 'Bearer ' + t } }); if (!r.ok) throw new Error('No se pudo abrir el archivo'); return r.blob(); },
     isAdmin: () => !!(me && me.admin),
+    sync: () => sync(),
     me: () => (me ? { id: me.id, name: me.name } : null),
     people: async () => { if (!(me && me.admin)) return []; const l = await rest('GET', '/rest/v1/people?select=id,name,email&order=name'); return l || []; },
   });

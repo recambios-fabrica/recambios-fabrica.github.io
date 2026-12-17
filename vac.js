@@ -160,6 +160,7 @@
       bind(d);
     }
     d.style.display = ''; document.body.style.overflow = 'hidden';
+    clearInterval(V.tick); V.tick = setInterval(() => { if (!document.hidden && RG_PRIV.sync) RG_PRIV.sync(); }, 1500);
     if (!V.db) {
       V.db = await claude.use('db');
       V.db.collection(COL).onSnapshot(sn => {
@@ -267,7 +268,7 @@
   }
 
   function bind(d) {
-    d.querySelector('#rgv-xx').onclick = () => { d.style.display = 'none'; document.body.style.overflow = ''; };
+    d.querySelector('#rgv-xx').onclick = () => { d.style.display = 'none'; document.body.style.overflow = ''; clearInterval(V.tick); };
     $('rgv-add').onsubmit = e => {
       e.preventDefault(); const n = $('rgv-nno').value.trim(), op = $('rgv-nop').value.trim();
       if (!n && !op) return;
