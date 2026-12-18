@@ -37,11 +37,15 @@
   const col = m => m.colectivo === 'jar' ? 'jar' : 'mec';
   const vis = () => V.mecs.filter(m => col(m) === V.vista);
   const tope = m => (m.tope !== '' && m.tope != null && !isNaN(+m.tope)) ? +m.tope : V.dias;
+  const JOR = 465; // jornada de 7 h 45 min, en minutos
   const acum = m => Math.max(0, +m.acum || 0);
-  const total = m => tope(m) + acum(m);
+  const mins = m => Math.max(0, +m.minutos || 0);
+  const pas = m => acum(m) + mins(m) / JOR; // del año pasado, en días
+  const total = m => tope(m) + pas(m);
+  const hm = n => { const t = Math.round(n * 60); return Math.floor(t / 3600) + ' h ' + Math.floor(t % 3600 / 60) + ' min'; };
   const val = (m, k) => (m.medios || []).includes(k) ? 0.5 : 1;
   const usados = m => m.dias.filter(k => V.unidad === 'nat' || laborable(k)).reduce((a, k) => a + val(m, k), 0);
-  const nf = n => String(Math.round(n * 2) / 2).replace('.', ',');
+  const nf = n => String(Math.round(n * 100) / 100).replace('.', ',');
   const medio = v => Math.max(0, Math.round((+String(v).replace(',', '.') || 0) * 2) / 2);
   const UN = () => V.unidad === 'nat' ? 'nat.' : 'lab.';
   const guardaCfg = async () => { try { await V.db.collection(CFG).doc('general').set({ max: V.max, dias: V.dias, unidad: V.unidad }); } catch (_) {} };
@@ -174,7 +178,7 @@
     if (!V.db) {
       V.db = await claude.use('db');
       V.db.collection(COL).onSnapshot(sn => {
-        const n = sn.docs.filter(x => x.exists).map(x => { const o = x.data() || {}; return { id: x.id, num: o.num || '', nombre: o.nombre || '', grupo: o.grupo || '', turno: o.turno || '', color: o.color || COLS[0], orden: o.orden || 0, colectivo: o.colectivo === 'jar' ? 'jar' : 'mec', dias: [...(o.dias || [])], medios: [...(o.medios || [])], tope: o.tope == null ? '' : o.tope, acum: +o.acum || 0 }; });
+        const n = sn.docs.filter(x => x.exists).map(x => { const o = x.data() || {}; return { id: x.id, num: o.num || '', nombre: o.nombre || '', grupo: o.grupo || '', turno: o.turno || '', color: o.color || COLS[0], orden: o.orden || 0, colectivo: o.colectivo === 'jar' ? 'jar' : 'mec', dias: [...(o.dias || [])], medios: [...(o.medios || [])], tope: o.tope == null ? '' : o.tope, acum: +o.acum || 0, minutos: +o.minutos || 0 }; });
         const go = {}; n.sort((a, b) => a.orden - b.orden).forEach(m => { if (!(grp(m) in go)) go[grp(m)] = m.orden; });
         n.sort((a, b) => go[grp(a)] - go[grp(b)] || a.orden - b.orden);
         V.mecs = n; if (V.sel && !n.some(m => m.id === V.sel)) V.sel = null; if (V.edit && !n.some(m => m.id === V.edit)) V.edit = null;
@@ -189,13 +193,13 @@
   const st = t => { const e = $('rgv-st'); if (e) e.textContent = t; };
 
   function drawLista() {
-    const keep = V.edit && $('rgv-enum') ? ['rgv-enum', 'rgv-enom', 'rgv-egr', 'rgv-etu', 'rgv-eco', 'rgv-eto', 'rgv-eac'].map(i => [i, $(i).value]) : null, foc = document.activeElement && document.activeElement.id;
+    const keep = V.edit && $('rgv-enum') ? ['rgv-enum', 'rgv-enom', 'rgv-egr', 'rgv-etu', 'rgv-eco', 'rgv-eto', 'rgv-eac', 'rgv-emi'].map(i => [i, $(i).value]) : null, foc = document.activeElement && document.activeElement.id;
     let ult = null;
     $('rgv-lista').innerHTML = vis().length ? vis().map(m => {
       const cab = grp(m) !== ult ? `<p class="rgv-gh">${esc(ult = grp(m))}</p>` : '';
-      if (m.id === V.edit) return cab + `<form class="rgv-ed" id="rgv-edf"><label for="rgv-enum">Nº operario</label><input id="rgv-enum" value="${esc(m.num)}" maxlength="12" inputmode="numeric"><label for="rgv-enom">Nombre</label><input id="rgv-enom" value="${esc(m.nombre)}" maxlength="60"><label for="rgv-egr">Equipo</label><input id="rgv-egr" value="${esc(m.grupo)}" maxlength="30" list="rgv-grs"><label for="rgv-etu">Turno</label><input id="rgv-etu" value="${esc(m.turno)}" maxlength="30"><label for="rgv-eto">Días de libre elección (vacío = los generales${V.dias ? ', ' + V.dias : ''})</label><input id="rgv-eto" type="number" min="0" max="60" step="0.5" value="${esc(m.tope)}"><label for="rgv-eac">Días pendientes del año pasado</label><input id="rgv-eac" type="number" min="0" max="60" step="0.5" value="${acum(m) || ''}" placeholder="0"><label for="rgv-eco">Color</label><div class="rgv-cols">${COLS.map(c => `<button type="button" class="rgv-c${c === m.color ? ' on' : ''}" data-col="${c}" style="background:${c}" title="${c}"></button>`).join('')}<input id="rgv-eco" type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#0a5cff')}" title="Otro color"></div><div class="rgv-r" style="margin-top:10px"><button class="rgv-btn" type="submit">Guardar</button><button class="rgv-btn sec" type="button" data-cancel>Cancelar</button></div><p class="rgv-h" id="rgv-emsg"></p></form>`;
+      if (m.id === V.edit) return cab + `<form class="rgv-ed" id="rgv-edf"><label for="rgv-enum">Nº operario</label><input id="rgv-enum" value="${esc(m.num)}" maxlength="12" inputmode="numeric"><label for="rgv-enom">Nombre</label><input id="rgv-enom" value="${esc(m.nombre)}" maxlength="60"><label for="rgv-egr">Equipo</label><input id="rgv-egr" value="${esc(m.grupo)}" maxlength="30" list="rgv-grs"><label for="rgv-etu">Turno</label><input id="rgv-etu" value="${esc(m.turno)}" maxlength="30"><label for="rgv-eto">Días de libre elección (vacío = los generales${V.dias ? ', ' + V.dias : ''})</label><input id="rgv-eto" type="number" min="0" max="60" step="0.5" value="${esc(m.tope)}"><label for="rgv-eac">Días pendientes del año pasado</label><input id="rgv-eac" type="number" min="0" max="60" step="0.5" value="${acum(m) || ''}" placeholder="0"><label for="rgv-emi">Minutos pendientes del año pasado (se pasan a días con jornada de 7 h 45 min)</label><input id="rgv-emi" type="number" min="0" max="30000" step="0.01" value="${mins(m) || ''}" placeholder="0"><label for="rgv-eco">Color</label><div class="rgv-cols">${COLS.map(c => `<button type="button" class="rgv-c${c === m.color ? ' on' : ''}" data-col="${c}" style="background:${c}" title="${c}"></button>`).join('')}<input id="rgv-eco" type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#0a5cff')}" title="Otro color"></div><div class="rgv-r" style="margin-top:10px"><button class="rgv-btn" type="submit">Guardar</button><button class="rgv-btn sec" type="button" data-cancel>Cancelar</button></div><p class="rgv-h" id="rgv-emsg"></p></form>`;
       const u = usados(m), t = total(m), q = t - u;
-      return cab + `<div class="rgv-m${m.id === V.sel ? ' on' : ''}" data-id="${esc(m.id)}" tabindex="0">${V.uno ? '' : `<span class="rgv-sw" style="background:${esc(m.color)}"></span>`}<b>${esc(nom(m))}${m.turno ? `<span>${esc(m.turno)}</span>` : ''}</b><small${t && q < 0 ? ' style="color:#b42318;font-weight:700"' : ''}>${t ? `${nf(u)} de ${nf(t)} ${UN()}<br>${q >= 0 ? 'quedan ' + nf(q) : 'se pasa ' + nf(-q)}${acum(m) ? `<br>(${nf(acum(m))} del año pasado)` : ''}` : `${nf(u)} ${UN()}`}</small><button class="rgv-x" type="button" data-edit="${esc(m.id)}">Editar</button><button class="rgv-x${V.borrar === m.id ? ' ok' : ''}" type="button" data-del="${esc(m.id)}">${V.borrar === m.id ? '¿Borrar?' : 'Quitar'}</button></div>`;
+      return cab + `<div class="rgv-m${m.id === V.sel ? ' on' : ''}" data-id="${esc(m.id)}" tabindex="0">${V.uno ? '' : `<span class="rgv-sw" style="background:${esc(m.color)}"></span>`}<b>${esc(nom(m))}${m.turno ? `<span>${esc(m.turno)}</span>` : ''}</b><small${t && q < 0 ? ' style="color:#b42318;font-weight:700"' : ''}>${t ? `${nf(u)} de ${nf(t)} ${UN()}<br>${q >= 0 ? 'quedan ' + nf(q) : 'se pasa ' + nf(-q)}${pas(m) ? `<br>(${nf(pas(m))} del año pasado${mins(m) ? ': ' + hm(mins(m)) : ''})` : ''}` : `${nf(u)} ${UN()}`}</small><button class="rgv-x" type="button" data-edit="${esc(m.id)}">Editar</button><button class="rgv-x${V.borrar === m.id ? ' ok' : ''}" type="button" data-del="${esc(m.id)}">${V.borrar === m.id ? '¿Borrar?' : 'Quitar'}</button></div>`;
     }).join('') : '<p class="rgv-h" style="margin:0">Todavía no hay nadie en esta lista.</p>';
     if (keep) { keep.forEach(([i, v]) => { if ($(i)) $(i).value = v; }); if (foc && $(foc)) $(foc).focus(); }
     $('rgv-grs').innerHTML = [...new Set(vis().map(x => x.grupo).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join('');
@@ -277,7 +281,7 @@
   }
 
   async function guardar(m) {
-    try { await V.db.collection(COL).doc(m.id).set({ num: m.num || '', nombre: m.nombre || '', grupo: m.grupo || '', turno: m.turno || '', color: m.color, orden: m.orden, colectivo: col(m), dias: [...new Set(m.dias)].sort(), medios: [...new Set(m.medios || [])].filter(k => m.dias.includes(k)).sort(), tope: m.tope === '' || m.tope == null ? '' : +m.tope, acum: acum(m) }); st('Guardado'); }
+    try { await V.db.collection(COL).doc(m.id).set({ num: m.num || '', nombre: m.nombre || '', grupo: m.grupo || '', turno: m.turno || '', color: m.color, orden: m.orden, colectivo: col(m), dias: [...new Set(m.dias)].sort(), medios: [...new Set(m.medios || [])].filter(k => m.dias.includes(k)).sort(), tope: m.tope === '' || m.tope == null ? '' : +m.tope, acum: acum(m), minutos: mins(m) }); st('Guardado'); }
     catch (e) { st('No se ha podido guardar: ' + (e.message || e)); }
   }
 
@@ -327,7 +331,7 @@
       const num = $('rgv-enum').value.trim(), nombre = $('rgv-enom').value.trim();
       if (!num && !nombre) { $('rgv-emsg').textContent = 'Pon al menos el número o el nombre.'; return; }
       if (num && V.mecs.some(x => x.id !== m.id && x.num === num)) { $('rgv-emsg').textContent = 'Ese nº de operario ya lo tiene otra persona.'; return; }
-      Object.assign(m, { num, nombre, grupo: $('rgv-egr').value.trim(), turno: $('rgv-etu').value.trim(), color: $('rgv-eco').value || m.color, tope: $('rgv-eto').value.trim() === '' ? '' : medio($('rgv-eto').value), acum: medio($('rgv-eac').value) });
+      Object.assign(m, { num, nombre, grupo: $('rgv-egr').value.trim(), turno: $('rgv-etu').value.trim(), color: $('rgv-eco').value || m.color, tope: $('rgv-eto').value.trim() === '' ? '' : medio($('rgv-eto').value), acum: medio($('rgv-eac').value), minutos: Math.max(0, Math.round((+String($('rgv-emi').value).replace(',', '.') || 0) * 100) / 100) });
       V.edit = null; draw(); guardar(m);
     });
     L.addEventListener('keydown', e => {
@@ -364,7 +368,7 @@
       const ds = [...m.dias].sort(); let ini = null, prev = null;
       const push = () => { if (!ini) return; let nat = 0, lab = 0; for (let k = ini; k <= prev; k = nextDay(k)) if (ds.includes(k)) { nat += val(m, k); if (laborable(k)) lab += val(m, k); } per.push([m.num, m.nombre, m.grupo, m.turno, fmt(ini), fmt(prev), nat, lab]); };
       ds.forEach(k => { if (prev && nextDay(prev) === k) prev = k; else { push(); ini = k; prev = k; } }); push();
-      per.push([m.num, (m.nombre || '') + ' · TOTAL', m.grupo, m.turno, '', '', ds.reduce((a, k) => a + val(m, k), 0), ds.filter(laborable).reduce((a, k) => a + val(m, k), 0), tope(m) ? tope(m) + ' ' + UN() : '', acum(m) || '', total(m) ? total(m) - usados(m) : '']); per.push([]);
+      per.push([m.num, (m.nombre || '') + ' · TOTAL', m.grupo, m.turno, '', '', ds.reduce((a, k) => a + val(m, k), 0), ds.filter(laborable).reduce((a, k) => a + val(m, k), 0), tope(m) ? tope(m) + ' ' + UN() : '', pas(m) ? Math.round(pas(m) * 100) / 100 : '', total(m) ? Math.round((total(m) - usados(m)) * 100) / 100 : '']); per.push([]);
     });
     const s1 = XLSX.utils.aoa_to_sheet(per); s1['!cols'] = [{ wch: 11 }, { wch: 34 }, { wch: 18 }, { wch: 14 }, { wch: 9 }, { wch: 9 }, { wch: 14 }, { wch: 15 }, { wch: 20 }, { wch: 14 }, { wch: 8 }];
     XLSX.utils.book_append_sheet(wb, s1, 'Periodos');
