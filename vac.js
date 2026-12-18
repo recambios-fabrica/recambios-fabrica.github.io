@@ -39,7 +39,10 @@
   const tope = m => (m.tope !== '' && m.tope != null && !isNaN(+m.tope)) ? +m.tope : V.dias;
   const acum = m => Math.max(0, +m.acum || 0);
   const total = m => tope(m) + acum(m);
-  const usados = m => V.unidad === 'nat' ? m.dias.length : m.dias.filter(laborable).length;
+  const val = (m, k) => (m.medios || []).includes(k) ? 0.5 : 1;
+  const usados = m => m.dias.filter(k => V.unidad === 'nat' || laborable(k)).reduce((a, k) => a + val(m, k), 0);
+  const nf = n => String(Math.round(n * 2) / 2).replace('.', ',');
+  const medio = v => Math.max(0, Math.round((+String(v).replace(',', '.') || 0) * 2) / 2);
   const UN = () => V.unidad === 'nat' ? 'nat.' : 'lab.';
   const guardaCfg = async () => { try { await V.db.collection(CFG).doc('general').set({ max: V.max, dias: V.dias, unidad: V.unidad }); } catch (_) {} };
   try { V.uno = localStorage.getItem('rgv-uno') !== '0'; } catch (_) {}
@@ -115,6 +118,7 @@
     .rgv-d.fn{background:#F6CFCF;color:#8A1C1C;font-weight:600}.rgv-d.fl{background:#FBF1B0;color:#6B5A00;font-weight:600}
     .rgv-d.tr{background:#CDEBF7;color:#0B5A75;font-weight:600}.rgv-d.vf{background:#DCEFD4;color:#2F6B1E;font-weight:600}
     .rgv-d.v{color:#fff;font-weight:600}
+    .rgv-half{position:absolute;bottom:1px;right:3px;font-size:10px;font-weight:700;line-height:1}
     .rgv-d.c{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #C0392B}
     .rgv-d em{position:absolute;top:-5px;right:-5px;background:#b42318;color:#fff;font-style:normal;font-size:10px;font-weight:700;border-radius:99px;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 3px}
     @keyframes rgvp{50%{box-shadow:inset 0 0 0 3px transparent}}
@@ -136,15 +140,16 @@
           <section class="rgv-p"><h3 id="rgv-tit">Mecánicos</h3><div id="rgv-lista"></div>
             <form id="rgv-add" style="margin-top:10px"><div class="rgv-r"><input id="rgv-nop" placeholder="Nº operario" maxlength="12" inputmode="numeric" style="flex:0 1 110px"><input id="rgv-nno" placeholder="Nombre" maxlength="60"></div>
             <div class="rgv-r" style="margin-top:6px"><input id="rgv-ngr" placeholder="Equipo" maxlength="30" list="rgv-grs"><button class="rgv-btn" type="submit" style="flex:0 0 auto">Añadir</button></div><datalist id="rgv-grs"></datalist></form>
-            <p class="rgv-h">Elige un mecánico y pulsa los días del calendario para marcar o quitar sus vacaciones.</p></section>
+            <p class="rgv-h">Elige un mecánico y pulsa un día del calendario: una vez, día entero; otra vez, medio día (½); otra vez, se quita.</p></section>
           <section class="rgv-p"><h3>Añadir un periodo</h3><form id="rgv-rg">
             <label for="rgv-rm">Mecánico</label><select id="rgv-rm"></select>
             <div class="rgv-r"><div><label for="rgv-de">Desde</label><input id="rgv-de" type="date" min="${Y}-01-01" max="${Y}-12-31"></div><div><label for="rgv-a">Hasta</label><input id="rgv-a" type="date" min="${Y}-01-01" max="${Y}-12-31"></div></div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#1c1f22;margin-top:10px;cursor:pointer"><input type="checkbox" id="rgv-med" style="width:18px;height:18px;min-height:0"> Medio día</label>
             <div class="rgv-r" style="margin-top:10px"><button class="rgv-btn" type="submit">Marcar</button><button class="rgv-btn sec" type="button" id="rgv-qt">Quitar</button></div>
             <p class="rgv-h" id="rgv-rmsg"></p></form></section>
           <section class="rgv-p"><h3>Días de vacaciones</h3>
             <div id="rgv-res" class="rgv-res"></div>
-            <div class="rgv-r"><div><label for="rgv-dias">Días de libre elección por persona</label><input id="rgv-dias" type="number" min="0" max="60" placeholder="17"></div>
+            <div class="rgv-r"><div><label for="rgv-dias">Días de libre elección por persona</label><input id="rgv-dias" type="number" min="0" max="60" step="0.5" placeholder="17"></div>
             <div><label for="rgv-uni">Se cuentan</label><select id="rgv-uni"><option value="lab">Días laborables</option><option value="nat">Días naturales</option></select></div></div>
             <p class="rgv-h">Los 5 días de vacaciones de fábrica son fijos y ya están marcados en el calendario. Si a alguien le corresponden otros días de libre elección, cámbialo en «Editar».</p></section>
           <section class="rgv-p"><h3>Coincidencias</h3>
@@ -169,7 +174,7 @@
     if (!V.db) {
       V.db = await claude.use('db');
       V.db.collection(COL).onSnapshot(sn => {
-        const n = sn.docs.filter(x => x.exists).map(x => { const o = x.data() || {}; return { id: x.id, num: o.num || '', nombre: o.nombre || '', grupo: o.grupo || '', turno: o.turno || '', color: o.color || COLS[0], orden: o.orden || 0, colectivo: o.colectivo === 'jar' ? 'jar' : 'mec', dias: [...(o.dias || [])], tope: o.tope == null ? '' : o.tope, acum: +o.acum || 0 }; });
+        const n = sn.docs.filter(x => x.exists).map(x => { const o = x.data() || {}; return { id: x.id, num: o.num || '', nombre: o.nombre || '', grupo: o.grupo || '', turno: o.turno || '', color: o.color || COLS[0], orden: o.orden || 0, colectivo: o.colectivo === 'jar' ? 'jar' : 'mec', dias: [...(o.dias || [])], medios: [...(o.medios || [])], tope: o.tope == null ? '' : o.tope, acum: +o.acum || 0 }; });
         const go = {}; n.sort((a, b) => a.orden - b.orden).forEach(m => { if (!(grp(m) in go)) go[grp(m)] = m.orden; });
         n.sort((a, b) => go[grp(a)] - go[grp(b)] || a.orden - b.orden);
         V.mecs = n; if (V.sel && !n.some(m => m.id === V.sel)) V.sel = null; if (V.edit && !n.some(m => m.id === V.edit)) V.edit = null;
@@ -188,9 +193,9 @@
     let ult = null;
     $('rgv-lista').innerHTML = vis().length ? vis().map(m => {
       const cab = grp(m) !== ult ? `<p class="rgv-gh">${esc(ult = grp(m))}</p>` : '';
-      if (m.id === V.edit) return cab + `<form class="rgv-ed" id="rgv-edf"><label for="rgv-enum">Nº operario</label><input id="rgv-enum" value="${esc(m.num)}" maxlength="12" inputmode="numeric"><label for="rgv-enom">Nombre</label><input id="rgv-enom" value="${esc(m.nombre)}" maxlength="60"><label for="rgv-egr">Equipo</label><input id="rgv-egr" value="${esc(m.grupo)}" maxlength="30" list="rgv-grs"><label for="rgv-etu">Turno</label><input id="rgv-etu" value="${esc(m.turno)}" maxlength="30"><label for="rgv-eto">Días de libre elección (vacío = los generales${V.dias ? ', ' + V.dias : ''})</label><input id="rgv-eto" type="number" min="0" max="60" value="${esc(m.tope)}"><label for="rgv-eac">Días pendientes del año pasado</label><input id="rgv-eac" type="number" min="0" max="60" value="${acum(m) || ''}" placeholder="0"><label for="rgv-eco">Color</label><div class="rgv-cols">${COLS.map(c => `<button type="button" class="rgv-c${c === m.color ? ' on' : ''}" data-col="${c}" style="background:${c}" title="${c}"></button>`).join('')}<input id="rgv-eco" type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#0a5cff')}" title="Otro color"></div><div class="rgv-r" style="margin-top:10px"><button class="rgv-btn" type="submit">Guardar</button><button class="rgv-btn sec" type="button" data-cancel>Cancelar</button></div><p class="rgv-h" id="rgv-emsg"></p></form>`;
+      if (m.id === V.edit) return cab + `<form class="rgv-ed" id="rgv-edf"><label for="rgv-enum">Nº operario</label><input id="rgv-enum" value="${esc(m.num)}" maxlength="12" inputmode="numeric"><label for="rgv-enom">Nombre</label><input id="rgv-enom" value="${esc(m.nombre)}" maxlength="60"><label for="rgv-egr">Equipo</label><input id="rgv-egr" value="${esc(m.grupo)}" maxlength="30" list="rgv-grs"><label for="rgv-etu">Turno</label><input id="rgv-etu" value="${esc(m.turno)}" maxlength="30"><label for="rgv-eto">Días de libre elección (vacío = los generales${V.dias ? ', ' + V.dias : ''})</label><input id="rgv-eto" type="number" min="0" max="60" step="0.5" value="${esc(m.tope)}"><label for="rgv-eac">Días pendientes del año pasado</label><input id="rgv-eac" type="number" min="0" max="60" step="0.5" value="${acum(m) || ''}" placeholder="0"><label for="rgv-eco">Color</label><div class="rgv-cols">${COLS.map(c => `<button type="button" class="rgv-c${c === m.color ? ' on' : ''}" data-col="${c}" style="background:${c}" title="${c}"></button>`).join('')}<input id="rgv-eco" type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#0a5cff')}" title="Otro color"></div><div class="rgv-r" style="margin-top:10px"><button class="rgv-btn" type="submit">Guardar</button><button class="rgv-btn sec" type="button" data-cancel>Cancelar</button></div><p class="rgv-h" id="rgv-emsg"></p></form>`;
       const u = usados(m), t = total(m), q = t - u;
-      return cab + `<div class="rgv-m${m.id === V.sel ? ' on' : ''}" data-id="${esc(m.id)}" tabindex="0">${V.uno ? '' : `<span class="rgv-sw" style="background:${esc(m.color)}"></span>`}<b>${esc(nom(m))}${m.turno ? `<span>${esc(m.turno)}</span>` : ''}</b><small${t && q < 0 ? ' style="color:#b42318;font-weight:700"' : ''}>${t ? `${u} de ${t} ${UN()}<br>${q >= 0 ? 'quedan ' + q : 'se pasa ' + (-q)}${acum(m) ? `<br>(${acum(m)} del año pasado)` : ''}` : `${u} ${UN()}`}</small><button class="rgv-x" type="button" data-edit="${esc(m.id)}">Editar</button><button class="rgv-x${V.borrar === m.id ? ' ok' : ''}" type="button" data-del="${esc(m.id)}">${V.borrar === m.id ? '¿Borrar?' : 'Quitar'}</button></div>`;
+      return cab + `<div class="rgv-m${m.id === V.sel ? ' on' : ''}" data-id="${esc(m.id)}" tabindex="0">${V.uno ? '' : `<span class="rgv-sw" style="background:${esc(m.color)}"></span>`}<b>${esc(nom(m))}${m.turno ? `<span>${esc(m.turno)}</span>` : ''}</b><small${t && q < 0 ? ' style="color:#b42318;font-weight:700"' : ''}>${t ? `${nf(u)} de ${nf(t)} ${UN()}<br>${q >= 0 ? 'quedan ' + nf(q) : 'se pasa ' + nf(-q)}${acum(m) ? `<br>(${nf(acum(m))} del año pasado)` : ''}` : `${nf(u)} ${UN()}`}</small><button class="rgv-x" type="button" data-edit="${esc(m.id)}">Editar</button><button class="rgv-x${V.borrar === m.id ? ' ok' : ''}" type="button" data-del="${esc(m.id)}">${V.borrar === m.id ? '¿Borrar?' : 'Quitar'}</button></div>`;
     }).join('') : '<p class="rgv-h" style="margin:0">Todavía no hay nadie en esta lista.</p>';
     if (keep) { keep.forEach(([i, v]) => { if ($(i)) $(i).value = v; }); if (foc && $(foc)) $(foc).focus(); }
     $('rgv-grs').innerHTML = [...new Set(vis().map(x => x.grupo).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join('');
@@ -211,9 +216,10 @@
         if (who.length) {
           cls += ' v'; const c = V.uno ? [V.sel ? SELC : UNO] : who.map(x => x.color);
           sty = c.length === 1 ? `background:${c[0]}` : `background:linear-gradient(135deg,${c.map((x, i) => `${x} ${i * 100 / c.length}% ${(i + 1) * 100 / c.length}%`).join(',')})`;
-          tit += ' · ' + who.map(nom).join(', ');
+          tit += ' · ' + who.map(x => nom(x) + (val(x, k) < 1 ? ' (medio día)' : '')).join(', ');
+          if (who.some(x => val(x, k) < 1)) badge += '<small class="rgv-half">½</small>';
           const ch = laborable(k) ? choques(todos).filter(([, l]) => !V.sel || l.some(x => x.id === V.sel)) : [];
-          if (ch.length) { cls += ' c'; badge = `<em>${Math.max(...ch.map(([, l]) => l.length))}</em>`; tit += ' · COINCIDEN: ' + ch.map(([g, l]) => g + ' (' + l.map(nom).join(', ') + ')').join('; '); }
+          if (ch.length) { cls += ' c'; badge += `<em>${Math.max(...ch.map(([, l]) => l.length))}</em>`; tit += ' · COINCIDEN: ' + ch.map(([g, l]) => g + ' (' + l.map(nom).join(', ') + ')').join('; '); }
         } else if (t) cls += ' ' + t[0]; else if (w) cls += ' we';
         h += `<button class="${cls}" type="button" data-k="${k}" style="${esc(sty)}" title="${esc(tit)}">${d}${badge}</button>`;
       }
@@ -245,10 +251,10 @@
     const L = vis(); if (!L.length) { el.style.display = 'none'; return; } el.style.display = '';
     const mx = Math.max(1, ...L.map(m => Math.max(total(m) || 0, usados(m))));
     const bars = L.map(m => { const u = usados(m), t = total(m), over = t && u > t;
-      return `<div class="rgv-bar"><span title="${esc(nom(m))}">${esc(nom(m))}</span><div class="rgv-trk">${t ? `<i style="width:${t / mx * 100}%;background:#dcd9cf"></i>` : ''}<i style="width:${u / mx * 100}%;background:${over ? '#b42318' : (V.uno ? UNO : esc(m.color))}"></i></div><span>${u}${t ? ' / ' + t : ''} ${UN()}</span></div>`; }).join('');
-    const pm = Array(12).fill(0); L.forEach(m => m.dias.forEach(k => { if (V.unidad === 'nat' || laborable(k)) pm[+k.slice(5, 7) - 1]++; }));
+      return `<div class="rgv-bar"><span title="${esc(nom(m))}">${esc(nom(m))}</span><div class="rgv-trk">${t ? `<i style="width:${t / mx * 100}%;background:#dcd9cf"></i>` : ''}<i style="width:${u / mx * 100}%;background:${over ? '#b42318' : (V.uno ? UNO : esc(m.color))}"></i></div><span>${nf(u)}${t ? ' / ' + nf(t) : ''} ${UN()}</span></div>`; }).join('');
+    const pm = Array(12).fill(0); L.forEach(m => m.dias.forEach(k => { if (V.unidad === 'nat' || laborable(k)) pm[+k.slice(5, 7) - 1] += val(m, k); }));
     const pmx = Math.max(1, ...pm);
-    const meses = pm.map((v, i) => `<div><span>${v || ''}</span><b style="height:${v / pmx * 85}%"></b>${MES[i].slice(0, 3)}</div>`).join('');
+    const meses = pm.map((v, i) => `<div><span>${v ? nf(v) : ''}</span><b style="height:${v / pmx * 85}%"></b>${MES[i].slice(0, 3)}</div>`).join('');
     el.innerHTML = `<div class="rgv-gr2"><div><h3>Días cogidos por persona</h3>${bars}<p class="rgv-h">Barra gris: días que le corresponden (libre elección más los del año pasado). En rojo, si se pasa.</p></div><div><h3>Días de vacaciones por mes</h3><div class="rgv-mesg">${meses}</div><p class="rgv-h">Suma de días ${V.unidad === 'nat' ? 'naturales' : 'laborables'} de todas las personas de la lista.</p></div></div>`;
   }
   function drawFiltro() {
@@ -262,7 +268,7 @@
   function drawRes() {
     const el = $('rgv-res'); if (!el) return;
     const lib = V.dias || 0;
-    el.innerHTML = `<div><b>${VF.length}</b>Vacaciones de fábrica</div><div><b>${lib || '—'}</b>Libre elección</div><div><b>${lib ? lib + VF.length : '—'}</b>Total</div>`;
+    el.innerHTML = `<div><b>${VF.length}</b>Vacaciones de fábrica</div><div><b>${lib ? nf(lib) : '—'}</b>Libre elección</div><div><b>${lib ? nf(lib + VF.length) : '—'}</b>Total</div>`;
   }
   function drawAcc() {
     const el = $('rgv-acc'); if (!el) return;
@@ -271,7 +277,7 @@
   }
 
   async function guardar(m) {
-    try { await V.db.collection(COL).doc(m.id).set({ num: m.num || '', nombre: m.nombre || '', grupo: m.grupo || '', turno: m.turno || '', color: m.color, orden: m.orden, colectivo: col(m), dias: [...new Set(m.dias)].sort(), tope: m.tope === '' || m.tope == null ? '' : +m.tope, acum: acum(m) }); st('Guardado'); }
+    try { await V.db.collection(COL).doc(m.id).set({ num: m.num || '', nombre: m.nombre || '', grupo: m.grupo || '', turno: m.turno || '', color: m.color, orden: m.orden, colectivo: col(m), dias: [...new Set(m.dias)].sort(), medios: [...new Set(m.medios || [])].filter(k => m.dias.includes(k)).sort(), tope: m.tope === '' || m.tope == null ? '' : +m.tope, acum: acum(m) }); st('Guardado'); }
     catch (e) { st('No se ha podido guardar: ' + (e.message || e)); }
   }
 
@@ -279,9 +285,12 @@
     const m = vis().find(x => x.id === $('rgv-rm').value), a = $('rgv-de').value, b = $('rgv-a').value || a, msg = $('rgv-rmsg');
     if (!m || !a) { msg.textContent = 'Elige mecánico y fechas.'; return; }
     if (b < a) { msg.textContent = 'La fecha «Hasta» es anterior a «Desde».'; return; }
-    let n = 0; for (let k = a; k <= b; k = nextDay(k)) { const i = m.dias.indexOf(k); if (add && i < 0) { m.dias.push(k); n++; } else if (!add && i >= 0) { m.dias.splice(i, 1); n++; } }
+    const med = add && $('rgv-med').checked; m.medios = m.medios || [];
+    let n = 0; for (let k = a; k <= b; k = nextDay(k)) { const i = m.dias.indexOf(k), j = m.medios.indexOf(k);
+      if (add) { if (i < 0) m.dias.push(k); if (med && j < 0) m.medios.push(k); if (!med && j >= 0) m.medios.splice(j, 1); n++; }
+      else if (i >= 0) { m.dias.splice(i, 1); if (j >= 0) m.medios.splice(j, 1); n++; } }
     V.sel = m.id; draw(); guardar(m);
-    msg.textContent = (add ? 'Marcados ' : 'Quitados ') + n + ' días a ' + nom(m) + '.';
+    msg.textContent = (add ? 'Marcados ' : 'Quitados ') + n + (med ? (n === 1 ? ' medio día' : ' medios días') : (n === 1 ? ' día' : ' días')) + ' a ' + nom(m) + '.';
   }
 
   function bind(d) {
@@ -318,7 +327,7 @@
       const num = $('rgv-enum').value.trim(), nombre = $('rgv-enom').value.trim();
       if (!num && !nombre) { $('rgv-emsg').textContent = 'Pon al menos el número o el nombre.'; return; }
       if (num && V.mecs.some(x => x.id !== m.id && x.num === num)) { $('rgv-emsg').textContent = 'Ese nº de operario ya lo tiene otra persona.'; return; }
-      Object.assign(m, { num, nombre, grupo: $('rgv-egr').value.trim(), turno: $('rgv-etu').value.trim(), color: $('rgv-eco').value || m.color, tope: $('rgv-eto').value.trim(), acum: Math.max(0, Math.round(+$('rgv-eac').value || 0)) });
+      Object.assign(m, { num, nombre, grupo: $('rgv-egr').value.trim(), turno: $('rgv-etu').value.trim(), color: $('rgv-eco').value || m.color, tope: $('rgv-eto').value.trim() === '' ? '' : medio($('rgv-eto').value), acum: medio($('rgv-eac').value) });
       V.edit = null; draw(); guardar(m);
     });
     L.addEventListener('keydown', e => {
@@ -329,13 +338,16 @@
       const b = e.target.closest('.rgv-d'); if (!b) return;
       const m = V.mecs.find(x => x.id === V.sel);
       if (!m) { st(vis().length ? 'Primero elige a alguien de la lista' : 'Primero añade a alguien'); return; }
-      const k = b.dataset.k, i = m.dias.indexOf(k); if (i >= 0) m.dias.splice(i, 1); else m.dias.push(k);
+      const k = b.dataset.k, i = m.dias.indexOf(k); m.medios = m.medios || [];
+      if (i < 0) { m.dias.push(k); m.medios = m.medios.filter(x => x !== k); }
+      else if (!m.medios.includes(k)) m.medios.push(k);
+      else { m.dias.splice(i, 1); m.medios = m.medios.filter(x => x !== k); }
       draw(); guardar(m);
     });
     $('rgv-rg').onsubmit = e => { e.preventDefault(); rango(true); };
     $('rgv-qt').onclick = () => rango(false);
     $('rgv-max').onchange = () => { V.max = +$('rgv-max').value; drawCal(); drawConf(); guardaCfg(); };
-    $('rgv-dias').onchange = () => { const v = Math.max(0, Math.min(60, Math.round(+$('rgv-dias').value || 0))); V.dias = v; $('rgv-dias').value = v || ''; drawLista(); drawGr(); drawRes(); guardaCfg(); };
+    $('rgv-dias').onchange = () => { const v = Math.min(60, medio($('rgv-dias').value)); V.dias = v; $('rgv-dias').value = v || ''; drawLista(); drawGr(); drawRes(); guardaCfg(); };
     $('rgv-uni').onchange = () => { V.unidad = $('rgv-uni').value; drawLista(); drawGr(); guardaCfg(); };
     $('rgv-xls').onclick = excel;
     d.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => { V.vista = b.dataset.vista; V.sel = null; V.edit = null; V.borrar = null; try { localStorage.setItem('rgv-vista', V.vista); } catch (_) {} draw(); });
@@ -350,16 +362,16 @@
     const per = [['Nº operario', 'Nombre', 'Equipo', 'Turno', 'Desde', 'Hasta', 'Días naturales', 'Días laborables', 'Días de libre elección', 'Del año pasado', 'Quedan']];
     vis().forEach(m => {
       const ds = [...m.dias].sort(); let ini = null, prev = null;
-      const push = () => { if (!ini) return; let nat = 0, lab = 0; for (let k = ini; k <= prev; k = nextDay(k)) if (ds.includes(k)) { nat++; if (laborable(k)) lab++; } per.push([m.num, m.nombre, m.grupo, m.turno, fmt(ini), fmt(prev), nat, lab]); };
+      const push = () => { if (!ini) return; let nat = 0, lab = 0; for (let k = ini; k <= prev; k = nextDay(k)) if (ds.includes(k)) { nat += val(m, k); if (laborable(k)) lab += val(m, k); } per.push([m.num, m.nombre, m.grupo, m.turno, fmt(ini), fmt(prev), nat, lab]); };
       ds.forEach(k => { if (prev && nextDay(prev) === k) prev = k; else { push(); ini = k; prev = k; } }); push();
-      per.push([m.num, (m.nombre || '') + ' · TOTAL', m.grupo, m.turno, '', '', ds.length, ds.filter(laborable).length, tope(m) ? tope(m) + ' ' + UN() : '', acum(m) || '', total(m) ? total(m) - usados(m) : '']); per.push([]);
+      per.push([m.num, (m.nombre || '') + ' · TOTAL', m.grupo, m.turno, '', '', ds.reduce((a, k) => a + val(m, k), 0), ds.filter(laborable).reduce((a, k) => a + val(m, k), 0), tope(m) ? tope(m) + ' ' + UN() : '', acum(m) || '', total(m) ? total(m) - usados(m) : '']); per.push([]);
     });
     const s1 = XLSX.utils.aoa_to_sheet(per); s1['!cols'] = [{ wch: 11 }, { wch: 34 }, { wch: 18 }, { wch: 14 }, { wch: 9 }, { wch: 9 }, { wch: 14 }, { wch: 15 }, { wch: 20 }, { wch: 14 }, { wch: 8 }];
     XLSX.utils.book_append_sheet(wb, s1, 'Periodos');
     const DS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
     const cal = [['Fecha', 'Día', 'Tipo', ...vis().map(nom), 'Total', 'Coincidencia']];
     for (let m = 0; m < 12; m++) { const n = new Date(Y, m + 1, 0).getDate(); for (let d = 1; d <= n; d++) { const k = key(m, d), who = pd[k] || [], ch = laborable(k) ? choques(who) : [];
-      cal.push([p2(d) + '/' + p2(m + 1) + '/' + Y, DS[dow(k)], tipo[k] ? tipo[k][1] : dow(k) > 4 ? 'Fin de semana' : 'Laborable', ...vis().map(x => who.includes(x) ? 'V' : ''), who.length || '', ch.map(([g]) => g).join(', ')]); } }
+      cal.push([p2(d) + '/' + p2(m + 1) + '/' + Y, DS[dow(k)], tipo[k] ? tipo[k][1] : dow(k) > 4 ? 'Fin de semana' : 'Laborable', ...vis().map(x => who.includes(x) ? (val(x, k) < 1 ? '½' : 'V') : ''), who.length || '', ch.map(([g]) => g).join(', ')]); } }
     const s2 = XLSX.utils.aoa_to_sheet(cal); s2['!cols'] = [{ wch: 11 }, { wch: 5 }, { wch: 26 }, ...vis().map(() => ({ wch: 12 })), { wch: 6 }, { wch: 18 }];
     XLSX.utils.book_append_sheet(wb, s2, 'Calendario');
     XLSX.writeFile(wb, `Vacaciones_${V.vista === 'jar' ? 'jardineros' : 'mecanicos'}_${Y}.xlsx`);
